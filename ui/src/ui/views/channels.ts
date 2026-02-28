@@ -2,7 +2,6 @@ import { html, nothing } from "lit";
 import { formatRelativeTimestamp } from "../format.ts";
 import type {
   ChannelAccountSnapshot,
-  ChannelUiMetaEntry,
   ChannelsStatusSnapshot,
   DiscordStatus,
   GoogleChatStatus,
@@ -19,7 +18,11 @@ import { renderDiscordCard } from "./channels.discord.ts";
 import { renderGoogleChatCard } from "./channels.googlechat.ts";
 import { renderIMessageCard } from "./channels.imessage.ts";
 import { renderNostrCard } from "./channels.nostr.ts";
-import { channelEnabled, renderChannelAccountCount } from "./channels.shared.ts";
+import {
+  channelEnabled,
+  renderChannelAccountCount,
+  renderChannelCardShell,
+} from "./channels.shared.ts";
 import { renderSignalCard } from "./channels.signal.ts";
 import { renderSlackCard } from "./channels.slack.ts";
 import { renderTelegramCard } from "./channels.telegram.ts";
@@ -67,25 +70,22 @@ export function renderChannels(props: ChannelsProps) {
       )}
     </section>
 
-    <section class="card" style="margin-top: 18px;">
-      <div class="row" style="justify-content: space-between;">
-        <div>
+    <details style="margin-top: 18px;">
+      <summary class="card" style="cursor: pointer; padding: 16px 20px; list-style: none;">
+        <div class="row" style="justify-content: space-between;">
           <div class="card-title">Channel health</div>
-          <div class="card-sub">Channel status snapshots from the gateway.</div>
+          <div class="muted">${props.lastSuccessAt ? formatRelativeTimestamp(props.lastSuccessAt) : "n/a"}</div>
         </div>
-        <div class="muted">${props.lastSuccessAt ? formatRelativeTimestamp(props.lastSuccessAt) : "n/a"}</div>
+      </summary>
+      <div class="card" style="border-top: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg);">
+        ${
+          props.lastError
+            ? html`<div class="callout danger" style="margin-bottom: 12px;">${props.lastError}</div>`
+            : nothing
+        }
+        <pre class="code-block">${props.snapshot ? JSON.stringify(props.snapshot, null, 2) : "No snapshot yet."}</pre>
       </div>
-      ${
-        props.lastError
-          ? html`<div class="callout danger" style="margin-top: 12px;">
-            ${props.lastError}
-          </div>`
-          : nothing
-      }
-      <pre class="code-block" style="margin-top: 12px;">
-${props.snapshot ? JSON.stringify(props.snapshot, null, 2) : "No snapshot yet."}
-      </pre>
-    </section>
+    </details>
   `;
 }
 
@@ -182,7 +182,6 @@ function renderGenericChannelCard(
   props: ChannelsProps,
   channelAccounts: Record<string, ChannelAccountSnapshot[]>,
 ) {
-  const label = resolveChannelLabel(props.snapshot, key);
   const status = props.snapshot?.channels?.[key] as Record<string, unknown> | undefined;
   const configured = typeof status?.configured === "boolean" ? status.configured : undefined;
   const running = typeof status?.running === "boolean" ? status.running : undefined;
@@ -191,62 +190,46 @@ function renderGenericChannelCard(
   const accounts = channelAccounts[key] ?? [];
   const accountCountLabel = renderChannelAccountCount(key, channelAccounts);
 
-  return html`
-    <div class="card">
-      <div class="card-title">${label}</div>
-      <div class="card-sub">Channel status and configuration.</div>
-      ${accountCountLabel}
+  const errorContent = lastError
+    ? html`<div class="callout danger" style="margin-top: 12px;">${lastError}</div>`
+    : nothing;
 
-      ${
-        accounts.length > 0
-          ? html`
-            <div class="account-card-list">
-              ${accounts.map((account) => renderGenericAccount(account))}
+  const detailContent = html`
+    ${accountCountLabel}
+    ${
+      accounts.length > 0
+        ? html`
+          <div class="account-card-list">
+            ${accounts.map((account) => renderGenericAccount(account))}
+          </div>
+        `
+        : html`
+          <div class="status-list" style="margin-top: 12px;">
+            <div>
+              <span class="label">Configured</span>
+              <span>${configured == null ? "n/a" : configured ? "Yes" : "No"}</span>
             </div>
-          `
-          : html`
-            <div class="status-list" style="margin-top: 16px;">
-              <div>
-                <span class="label">Configured</span>
-                <span>${configured == null ? "n/a" : configured ? "Yes" : "No"}</span>
-              </div>
-              <div>
-                <span class="label">Running</span>
-                <span>${running == null ? "n/a" : running ? "Yes" : "No"}</span>
-              </div>
-              <div>
-                <span class="label">Connected</span>
-                <span>${connected == null ? "n/a" : connected ? "Yes" : "No"}</span>
-              </div>
+            <div>
+              <span class="label">Running</span>
+              <span>${running == null ? "n/a" : running ? "Yes" : "No"}</span>
             </div>
-          `
-      }
-
-      ${
-        lastError
-          ? html`<div class="callout danger" style="margin-top: 12px;">
-            ${lastError}
-          </div>`
-          : nothing
-      }
-
-      ${renderChannelConfigSection({ channelId: key, props })}
-    </div>
+            <div>
+              <span class="label">Connected</span>
+              <span>${connected == null ? "n/a" : connected ? "Yes" : "No"}</span>
+            </div>
+          </div>
+        `
+    }
+    ${renderChannelConfigSection({ channelId: key, props })}
   `;
-}
 
-function resolveChannelMetaMap(
-  snapshot: ChannelsStatusSnapshot | null,
-): Record<string, ChannelUiMetaEntry> {
-  if (!snapshot?.channelMeta?.length) {
-    return {};
-  }
-  return Object.fromEntries(snapshot.channelMeta.map((entry) => [entry.id, entry]));
-}
-
-function resolveChannelLabel(snapshot: ChannelsStatusSnapshot | null, key: string): string {
-  const meta = resolveChannelMetaMap(snapshot)[key];
-  return meta?.label ?? snapshot?.channelLabels?.[key] ?? key;
+  return renderChannelCardShell({
+    key,
+    snapshot: props.snapshot,
+    channelAccounts: channelAccounts[key],
+    detailContent,
+    errorContent,
+  });
 }
 
 const RECENT_ACTIVITY_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes

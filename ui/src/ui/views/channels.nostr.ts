@@ -7,6 +7,7 @@ import {
   type NostrProfileFormState,
   type NostrProfileFormCallbacks,
 } from "./channels.nostr-profile-form.ts";
+import { renderChannelCardShell } from "./channels.shared.ts";
 import type { ChannelsProps } from "./channels.types.ts";
 
 /**
@@ -182,56 +183,56 @@ export function renderNostrCard(params: {
     `;
   };
 
-  return html`
-    <div class="card">
-      <div class="card-title">Nostr</div>
-      <div class="card-sub">Decentralized DMs via Nostr relays (NIP-04).</div>
-      ${accountCountLabel}
+  const errorContent = summaryLastError
+    ? html`<div class="callout danger" style="margin-top: 12px;">${summaryLastError}</div>`
+    : nothing;
 
-      ${
-        hasMultipleAccounts
-          ? html`
-            <div class="account-card-list">
-              ${nostrAccounts.map((account) => renderAccountCard(account))}
+  const detailContent = html`
+    ${accountCountLabel}
+
+    ${
+      hasMultipleAccounts
+        ? html`
+          <div class="account-card-list">
+            ${nostrAccounts.map((account) => renderAccountCard(account))}
+          </div>
+        `
+        : html`
+          <div class="status-list" style="margin-top: 12px;">
+            <div>
+              <span class="label">Configured</span>
+              <span>${summaryConfigured ? "Yes" : "No"}</span>
             </div>
-          `
-          : html`
-            <div class="status-list" style="margin-top: 16px;">
-              <div>
-                <span class="label">Configured</span>
-                <span>${summaryConfigured ? "Yes" : "No"}</span>
-              </div>
-              <div>
-                <span class="label">Running</span>
-                <span>${summaryRunning ? "Yes" : "No"}</span>
-              </div>
-              <div>
-                <span class="label">Public Key</span>
-                <span class="monospace" title="${summaryPublicKey ?? ""}"
-                  >${truncatePubkey(summaryPublicKey)}</span
-                >
-              </div>
-              <div>
-                <span class="label">Last start</span>
-                <span>${summaryLastStartAt ? formatRelativeTimestamp(summaryLastStartAt) : "n/a"}</span>
-              </div>
+            <div>
+              <span class="label">Running</span>
+              <span>${summaryRunning ? "Yes" : "No"}</span>
             </div>
-          `
-      }
+            <div>
+              <span class="label">Public Key</span>
+              <span class="monospace" title="${summaryPublicKey ?? ""}"
+                >${truncatePubkey(summaryPublicKey)}</span
+              >
+            </div>
+            <div>
+              <span class="label">Last start</span>
+              <span>${summaryLastStartAt ? formatRelativeTimestamp(summaryLastStartAt) : "n/a"}</span>
+            </div>
+          </div>
+        `
+    }
 
-      ${
-        summaryLastError
-          ? html`<div class="callout danger" style="margin-top: 12px;">${summaryLastError}</div>`
-          : nothing
-      }
-
-      ${renderProfileSection()}
-
-      ${renderChannelConfigSection({ channelId: "nostr", props })}
-
-      <div class="row" style="margin-top: 12px;">
-        <button class="btn" @click=${() => props.onRefresh(false)}>Refresh</button>
-      </div>
+    ${renderProfileSection()}
+    ${renderChannelConfigSection({ channelId: "nostr", props })}
+    <div class="row" style="margin-top: 12px;">
+      <button class="btn" @click=${() => props.onRefresh(false)}>Refresh</button>
     </div>
   `;
+
+  return renderChannelCardShell({
+    key: "nostr",
+    snapshot: props.snapshot,
+    channelAccounts: nostrAccounts,
+    detailContent,
+    errorContent,
+  });
 }
