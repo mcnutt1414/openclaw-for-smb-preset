@@ -2590,3 +2590,405 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===========================================
+   Channel Cards - Brand-colored visual cards
+   =========================================== */
+
+.channel-card {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 0;
+  overflow: hidden;
+  animation: rise 0.35s var(--ease-out) backwards;
+  transition:
+    border-color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 var(--card-highlight);
+}
+
+.channel-card:hover {
+  border-color: var(--border-strong);
+  box-shadow:
+    var(--shadow-md),
+    inset 0 1px 0 var(--card-highlight);
+}
+
+.channel-card-stripe {
+  height: 4px;
+  width: 100%;
+}
+
+.channel-card-body {
+  padding: 20px;
+}
+
+.channel-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.channel-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.channel-card-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: #fff;
+}
+
+.channel-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.channel-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.channel-card-desc {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.channel-card-status {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.channel-card-activity {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.channel-card-details {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.channel-card-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.channel-card-details summary::before {
+  content: "▸ ";
+}
+
+.channel-card-details[open] summary::before {
+  content: "▾ ";
+}
+
+.channel-card-details-content {
+  margin-top: 12px;
+}
+
+/* ===========================================
+   Status Pills
+   =========================================== */
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.status-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-pill-connected {
+  background: var(--ok-subtle);
+  color: var(--ok);
+}
+
+.status-pill-connected .status-pill-dot {
+  background: var(--ok);
+  animation: pulse-subtle 2s ease-in-out infinite;
+}
+
+.status-pill-reconnecting {
+  background: var(--warn-subtle);
+  color: var(--warn);
+}
+
+.status-pill-reconnecting .status-pill-dot {
+  background: var(--warn);
+  animation: pulse-subtle 1.5s ease-in-out infinite;
+}
+
+.status-pill-error {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+.status-pill-error .status-pill-dot {
+  background: var(--danger);
+}
+
+.status-pill-inactive {
+  background: var(--bg-muted);
+  color: var(--muted);
+}
+
+.status-pill-inactive .status-pill-dot {
+  background: var(--muted-strong);
+}
+
+.btn-setup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.btn-setup:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* ===========================================
+   Toggle Switch
+   =========================================== */
+
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 8px;
+  user-select: none;
+}
+
+.toggle-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+  transition: background var(--duration-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.toggle-switch input:checked + .toggle-switch-track {
+  background: var(--ok);
+}
+
+.toggle-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform var(--duration-fast) var(--ease-spring);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.toggle-switch input:checked + .toggle-switch-track::after {
+  transform: translateX(16px);
+}
+
+.toggle-switch input:focus-visible + .toggle-switch-track {
+  box-shadow: var(--focus-ring);
+}
+
+.toggle-switch-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* ===========================================
+   Skill Cards - App store tile grid
+   =========================================== */
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .skill-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .skill-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.skill-card {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  animation: rise 0.35s var(--ease-out) backwards;
+  transition:
+    border-color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
+    opacity var(--duration-normal) var(--ease-out);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 var(--card-highlight);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-card:hover {
+  border-color: var(--border-strong);
+  box-shadow:
+    var(--shadow-md),
+    inset 0 1px 0 var(--card-highlight);
+}
+
+.skill-card-disabled {
+  opacity: 0.5;
+}
+
+.skill-card-emoji {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.skill-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.skill-card-desc {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  flex: 1;
+}
+
+.skill-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  gap: 8px;
+}
+
+.skill-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skill-card-setup {
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-weight: 500;
+}
+
+.skill-card-setup:hover {
+  text-decoration: underline;
+}
+
+.skill-card-expand {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* ===========================================
+   Section Divider - Group headers
+   =========================================== */
+
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+
+.section-divider:first-child {
+  margin-top: 0;
+}
+
+.section-divider-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.section-divider-count {
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  line-height: 1.3;
+}
+
+.section-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
