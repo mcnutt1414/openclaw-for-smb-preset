@@ -433,7 +433,7 @@ export function renderCron(props: CronProps) {
           <div class="cron-summary-value">${props.status?.jobs ?? "n/a"}</div>
         </div>
         <div class="cron-summary-item cron-summary-item--wide">
-          <div class="cron-summary-label">Next wake</div>
+          <div class="cron-summary-label">Next run</div>
           <div class="cron-summary-value">${formatNextRun(props.status?.nextWakeAtMs ?? null)}</div>
         </div>
       </div>
