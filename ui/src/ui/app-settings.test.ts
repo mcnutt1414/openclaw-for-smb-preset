@@ -19,6 +19,7 @@ const createHost = (tab: Tab): SettingsHost => ({
     splitRatio: 0.6,
     navCollapsed: false,
     navGroupsCollapsed: {},
+    developerMode: false,
   },
   theme: "system",
   themeResolved: "dark",
