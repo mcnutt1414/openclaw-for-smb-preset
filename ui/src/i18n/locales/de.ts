@@ -21,6 +21,7 @@ export const de: TranslationMap = {
     settings: "Einstellungen",
     expand: "Seitenleiste ausklappen",
     collapse: "Seitenleiste einklappen",
+    developer: "Entwickler",
   },
   tabs: {
     agents: "Agenten",

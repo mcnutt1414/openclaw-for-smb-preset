@@ -21,6 +21,7 @@ export const pt_BR: TranslationMap = {
     settings: "Configurações",
     expand: "Expandir barra lateral",
     collapse: "Recolher barra lateral",
+    developer: "Desenvolvedor",
   },
   tabs: {
     agents: "Agentes",

@@ -21,6 +21,7 @@ export const zh_CN: TranslationMap = {
     settings: "设置",
     expand: "展开侧边栏",
     collapse: "折叠侧边栏",
+    developer: "开发者",
   },
   tabs: {
     agents: "代理",

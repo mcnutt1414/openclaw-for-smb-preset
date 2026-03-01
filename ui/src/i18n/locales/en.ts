@@ -21,6 +21,7 @@ export const en: TranslationMap = {
     settings: "Settings",
     expand: "Expand sidebar",
     collapse: "Collapse sidebar",
+    developer: "Developer",
   },
   tabs: {
     agents: "Agents",
