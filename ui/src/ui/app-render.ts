@@ -64,7 +64,13 @@ import {
 } from "./controllers/skills.ts";
 import { buildExternalLinkRel, EXTERNAL_LINK_TARGET } from "./external-link.ts";
 import { icons } from "./icons.ts";
-import { normalizeBasePath, TAB_GROUPS, subtitleForTab, titleForTab } from "./navigation.ts";
+import {
+  normalizeBasePath,
+  USER_TAB_GROUPS,
+  DEV_TAB_GROUPS,
+  subtitleForTab,
+  titleForTab,
+} from "./navigation.ts";
 import { renderAgents } from "./views/agents.ts";
 import { renderChannels } from "./views/channels.ts";
 import { renderChat } from "./views/chat.ts";
@@ -259,7 +265,7 @@ export function renderApp(state: AppViewState) {
         </div>
       </header>
       <aside class="nav ${state.settings.navCollapsed ? "nav--collapsed" : ""}">
-        ${TAB_GROUPS.map((group) => {
+        ${USER_TAB_GROUPS.map((group) => {
           const isGroupCollapsed = state.settings.navGroupsCollapsed[group.label] ?? false;
           const hasActiveTab = group.tabs.some((tab) => tab === state.tab);
           return html`
@@ -285,6 +291,53 @@ export function renderApp(state: AppViewState) {
             </div>
           `;
         })}
+        ${
+          state.settings.developerMode
+            ? DEV_TAB_GROUPS.map((group) => {
+                const isGroupCollapsed = state.settings.navGroupsCollapsed[group.label] ?? false;
+                const hasActiveTab = group.tabs.some((tab) => tab === state.tab);
+                return html`
+                <div class="nav-group ${isGroupCollapsed && !hasActiveTab ? "nav-group--collapsed" : ""}">
+                  <button
+                    class="nav-label"
+                    @click=${() => {
+                      const next = { ...state.settings.navGroupsCollapsed };
+                      next[group.label] = !isGroupCollapsed;
+                      state.applySettings({
+                        ...state.settings,
+                        navGroupsCollapsed: next,
+                      });
+                    }}
+                    aria-expanded=${!isGroupCollapsed}
+                  >
+                    <span class="nav-label__text">${t(`nav.${group.label}`)}</span>
+                    <span class="nav-label__chevron">${isGroupCollapsed ? "+" : "−"}</span>
+                  </button>
+                  <div class="nav-group__items">
+                    ${group.tabs.map((tab) => renderTab(state, tab))}
+                  </div>
+                </div>
+              `;
+              })
+            : nothing
+        }
+        <div class="nav-group nav-group--dev-toggle">
+          <label class="nav-dev-toggle">
+            <span class="nav-dev-toggle__label">${t("nav.developer")}</span>
+            <input
+              type="checkbox"
+              .checked=${state.settings.developerMode}
+              @change=${(e: Event) => {
+                const checked = (e.target as HTMLInputElement).checked;
+                state.applySettings({
+                  ...state.settings,
+                  developerMode: checked,
+                });
+              }}
+            />
+            <span class="nav-dev-toggle__switch"></span>
+          </label>
+        </div>
         <div class="nav-group nav-group--links">
           <div class="nav-label nav-label--static">
             <span class="nav-label__text">${t("common.resources")}</span>
