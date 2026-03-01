@@ -37,6 +37,7 @@ export const zh_CN: TranslationMap = {
     config: "配置",
     debug: "调试",
     logs: "日志",
+    tasks: "任务",
   },
   subtitles: {
     agents: "管理代理工作区、工具和身份。",
@@ -52,6 +53,7 @@ export const zh_CN: TranslationMap = {
     config: "安全地编辑 ~/.openclaw/openclaw.json。",
     debug: "网关快照、事件和手动 RPC 调用。",
     logs: "网关文件日志的实时追踪。",
+    tasks: "代理待完成的一次性任务。",
   },
   overview: {
     access: {

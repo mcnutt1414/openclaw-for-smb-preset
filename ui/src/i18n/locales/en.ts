@@ -37,6 +37,7 @@ export const en: TranslationMap = {
     config: "Config",
     debug: "Debug",
     logs: "Logs",
+    tasks: "Tasks",
   },
   subtitles: {
     agents: "Manage agent workspaces, tools, and identities.",
@@ -52,6 +53,7 @@ export const en: TranslationMap = {
     config: "Edit ~/.openclaw/openclaw.json safely.",
     debug: "Gateway snapshots, events, and manual RPC calls.",
     logs: "Live tail of the gateway file logs.",
+    tasks: "One-time tasks for your agent to complete.",
   },
   overview: {
     access: {
