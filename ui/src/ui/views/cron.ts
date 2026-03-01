@@ -81,6 +81,27 @@ export type CronProps = {
   }) => void | Promise<void>;
 };
 
+/* ---- Modal open/close helpers ---- */
+
+function openScheduleModal() {
+  (document.getElementById("schedule-form-modal") as HTMLDialogElement | null)?.showModal();
+}
+
+function closeScheduleModal() {
+  (document.getElementById("schedule-form-modal") as HTMLDialogElement | null)?.close();
+}
+
+/* ---- Truncation helper ---- */
+
+function truncate(text: string, max: number): string {
+  if (!text || text.length <= max) {
+    return text || "";
+  }
+  return text.slice(0, max) + "\u2026";
+}
+
+/* ---- Constants ---- */
+
 const RUN_STATUS_OPTIONS: Array<{ value: CronRunsStatusValue; label: string }> = [
   { value: "ok", label: "OK" },
   { value: "error", label: "Error" },
@@ -93,6 +114,8 @@ const RUN_DELIVERY_OPTIONS: Array<{ value: CronDeliveryStatus; label: string }> 
   { value: "unknown", label: "Unknown" },
   { value: "not-requested", label: "Not requested" },
 ];
+
+/* ---- Selection helpers ---- */
 
 function toggleSelection<T extends string>(selected: T[], value: T, checked: boolean): T[] {
   const set = new Set(selected);
@@ -113,6 +136,8 @@ function summarizeSelection(selectedLabels: string[], allLabel: string) {
   }
   return `${selectedLabels[0]} +${selectedLabels.length - 1}`;
 }
+
+/* ---- Channel helpers ---- */
 
 function buildChannelOptions(props: CronProps): string[] {
   const options = ["last", ...props.channels.filter(Boolean)];
@@ -140,6 +165,8 @@ function resolveChannelLabel(props: CronProps, channel: string): string {
   }
   return props.channelLabels?.[channel] ?? channel;
 }
+
+/* ---- Run filter dropdown ---- */
 
 function renderRunFilterDropdown(params: {
   id: string;
@@ -185,6 +212,8 @@ function renderRunFilterDropdown(params: {
   `;
 }
 
+/* ---- Suggestion datalist ---- */
+
 function renderSuggestionList(id: string, options: string[]) {
   const clean = Array.from(new Set(options.map((option) => option.trim()).filter(Boolean)));
   if (clean.length === 0) {
@@ -194,6 +223,8 @@ function renderSuggestionList(id: string, options: string[]) {
     ${clean.map((value) => html`<option value=${value}></option> `)}
   </datalist>`;
 }
+
+/* ---- Validation helpers ---- */
 
 type BlockingField = {
   key: CronFieldKey;
@@ -307,6 +338,8 @@ function focusFormField(id: string) {
   el.focus();
 }
 
+/* ---- Render helpers ---- */
+
 function renderFieldLabel(text: string, required = false) {
   return html`<span>
     ${text}
@@ -320,6 +353,17 @@ function renderFieldLabel(text: string, required = false) {
     }
   </span>`;
 }
+
+function renderFieldError(message?: string, id?: string) {
+  if (!message) {
+    return nothing;
+  }
+  return html`<div id=${ifDefined(id)} class="cron-help cron-error">${message}</div>`;
+}
+
+/* ===========================================================================
+   Main renderCron
+   =========================================================================== */
 
 export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
@@ -351,7 +395,29 @@ export function renderCron(props: CronProps) {
     blockedByValidation && !props.canSubmit
       ? `Fix ${blockingFields.length} ${blockingFields.length === 1 ? "field" : "fields"} to continue.`
       : "";
+
   return html`
+    <!-- Header -->
+    <section class="card">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <div>
+          <div class="card-title">Schedule</div>
+          <div class="card-sub">Manage scheduled tasks and automations.</div>
+        </div>
+        <div class="row" style="gap: 8px;">
+          <button class="btn primary" @click=${() => {
+            props.onCancelEdit();
+            openScheduleModal();
+          }}>+ New Task</button>
+          <button class="btn" ?disabled=${props.loading} @click=${props.onRefresh}>
+            ${props.loading ? "Refreshing\u2026" : "Refresh"}
+          </button>
+        </div>
+      </div>
+      ${props.error ? html`<div class="callout danger" style="margin-top: 12px;">${props.error}</div>` : nothing}
+    </section>
+
+    <!-- Summary strip -->
     <section class="card cron-summary-strip">
       <div class="cron-summary-strip__left">
         <div class="cron-summary-item">
@@ -363,7 +429,7 @@ export function renderCron(props: CronProps) {
           </div>
         </div>
         <div class="cron-summary-item">
-          <div class="cron-summary-label">Jobs</div>
+          <div class="cron-summary-label">Tasks</div>
           <div class="cron-summary-value">${props.status?.jobs ?? "n/a"}</div>
         </div>
         <div class="cron-summary-item cron-summary-item--wide">
@@ -372,416 +438,137 @@ export function renderCron(props: CronProps) {
         </div>
       </div>
       <div class="cron-summary-strip__actions">
-        <button class="btn" ?disabled=${props.loading} @click=${props.onRefresh}>
-          ${props.loading ? "Refreshing..." : "Refresh"}
-        </button>
-        ${props.error ? html`<span class="muted">${props.error}</span>` : nothing}
+        <div class="muted">${props.jobs.length} of ${props.jobsTotal} shown</div>
       </div>
     </section>
 
-    <section class="cron-workspace">
-      <div class="cron-workspace-main">
-        <section class="card">
-          <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
-            <div>
-              <div class="card-title">Jobs</div>
-              <div class="card-sub">All scheduled jobs stored in the gateway.</div>
-            </div>
-            <div class="muted">${props.jobs.length} shown of ${props.jobsTotal}</div>
-          </div>
-          <div class="filters" style="margin-top: 12px;">
-            <label class="field cron-filter-search">
-              <span>Search jobs</span>
-              <input
-                .value=${props.jobsQuery}
-                placeholder="Name, description, or agent"
-                @input=${(e: Event) =>
-                  props.onJobsFiltersChange({
-                    cronJobsQuery: (e.target as HTMLInputElement).value,
-                  })}
-              />
-            </label>
-            <label class="field">
-              <span>Enabled</span>
-              <select
-                .value=${props.jobsEnabledFilter}
-                @change=${(e: Event) =>
-                  props.onJobsFiltersChange({
-                    cronJobsEnabledFilter: (e.target as HTMLSelectElement)
-                      .value as CronJobsEnabledFilter,
-                  })}
-              >
-                <option value="all">All</option>
-                <option value="enabled">Enabled</option>
-                <option value="disabled">Disabled</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Sort</span>
-              <select
-                .value=${props.jobsSortBy}
-                @change=${(e: Event) =>
-                  props.onJobsFiltersChange({
-                    cronJobsSortBy: (e.target as HTMLSelectElement).value as CronJobsSortBy,
-                  })}
-              >
-                <option value="nextRunAtMs">Next run</option>
-                <option value="updatedAtMs">Recently updated</option>
-                <option value="name">Name</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Direction</span>
-              <select
-                .value=${props.jobsSortDir}
-                @change=${(e: Event) =>
-                  props.onJobsFiltersChange({
-                    cronJobsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
-                  })}
-              >
-                <option value="asc">Ascending</option>
-                <option value="desc">Descending</option>
-              </select>
-            </label>
-          </div>
-          ${
-            props.jobs.length === 0
-              ? html`
-                  <div class="muted" style="margin-top: 12px">No matching jobs.</div>
-                `
-              : html`
-                  <div class="list" style="margin-top: 12px;">
-                    ${props.jobs.map((job) => renderJob(job, props))}
-                  </div>
-                `
-          }
-          ${
-            props.jobsHasMore
-              ? html`
-                  <div class="row" style="margin-top: 12px">
-                    <button
-                      class="btn"
-                      ?disabled=${props.loading || props.jobsLoadingMore}
-                      @click=${props.onLoadMoreJobs}
-                    >
-                      ${props.jobsLoadingMore ? "Loading..." : "Load more jobs"}
-                    </button>
-                  </div>
-                `
-              : nothing
-          }
-        </section>
+    <!-- Filters -->
+    <div class="filters" style="margin-bottom: 12px;">
+      <label class="field cron-filter-search">
+        <span>Search</span>
+        <input
+          .value=${props.jobsQuery}
+          placeholder="Name, description, or agent"
+          @input=${(e: Event) =>
+            props.onJobsFiltersChange({
+              cronJobsQuery: (e.target as HTMLInputElement).value,
+            })}
+        />
+      </label>
+      <label class="field">
+        <span>Enabled</span>
+        <select
+          .value=${props.jobsEnabledFilter}
+          @change=${(e: Event) =>
+            props.onJobsFiltersChange({
+              cronJobsEnabledFilter: (e.target as HTMLSelectElement).value as CronJobsEnabledFilter,
+            })}
+        >
+          <option value="all">All</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Sort</span>
+        <select
+          .value=${props.jobsSortBy}
+          @change=${(e: Event) =>
+            props.onJobsFiltersChange({
+              cronJobsSortBy: (e.target as HTMLSelectElement).value as CronJobsSortBy,
+            })}
+        >
+          <option value="nextRunAtMs">Next run</option>
+          <option value="updatedAtMs">Recently updated</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Direction</span>
+        <select
+          .value=${props.jobsSortDir}
+          @change=${(e: Event) =>
+            props.onJobsFiltersChange({
+              cronJobsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
+            })}
+        >
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+      </label>
+    </div>
 
-        <section class="card">
-          <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
-            <div>
-              <div class="card-title">Run history</div>
-              <div class="card-sub">
-                ${
-                  props.runsScope === "all"
-                    ? "Latest runs across all jobs."
-                    : `Latest runs for ${selectedRunTitle}.`
-                }
-              </div>
+    <!-- Card grid -->
+    ${
+      props.jobs.length === 0
+        ? html`
+            <div class="muted" style="margin-top: 12px">No matching tasks.</div>
+          `
+        : html`
+            <div class="schedule-grid">
+              ${props.jobs.map((job) => renderScheduleCard(job, props))}
             </div>
-            <div class="muted">${runs.length} shown of ${props.runsTotal}</div>
-          </div>
-          <div class="cron-run-filters">
-            <div class="cron-run-filters__row cron-run-filters__row--primary">
-              <label class="field">
-                <span>Scope</span>
-                <select
-                  .value=${props.runsScope}
-                  @change=${(e: Event) =>
-                    props.onRunsFiltersChange({
-                      cronRunsScope: (e.target as HTMLSelectElement).value as CronRunScope,
-                    })}
-                >
-                  <option value="all">All jobs</option>
-                  <option value="job" ?disabled=${props.runsJobId == null}>Selected job</option>
-                </select>
-              </label>
-              <label class="field cron-run-filter-search">
-                <span>Search runs</span>
-                <input
-                  .value=${props.runsQuery}
-                  placeholder="Summary, error, or job"
-                  @input=${(e: Event) =>
-                    props.onRunsFiltersChange({
-                      cronRunsQuery: (e.target as HTMLInputElement).value,
-                    })}
-                />
-              </label>
-              <label class="field">
-                <span>Sort</span>
-                <select
-                  .value=${props.runsSortDir}
-                  @change=${(e: Event) =>
-                    props.onRunsFiltersChange({
-                      cronRunsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
-                    })}
-                >
-                  <option value="desc">Newest first</option>
-                  <option value="asc">Oldest first</option>
-                </select>
-              </label>
+          `
+    }
+    ${
+      props.jobsHasMore
+        ? html`
+            <div class="row" style="margin-top: 12px">
+              <button
+                class="btn"
+                ?disabled=${props.loading || props.jobsLoadingMore}
+                @click=${props.onLoadMoreJobs}
+              >
+                ${props.jobsLoadingMore ? "Loading\u2026" : "Load more tasks"}
+              </button>
             </div>
-            <div class="cron-run-filters__row cron-run-filters__row--secondary">
-              ${renderRunFilterDropdown({
-                id: "status",
-                title: "Status",
-                summary: statusSummary,
-                options: RUN_STATUS_OPTIONS,
-                selected: props.runsStatuses,
-                onToggle: (value, checked) => {
-                  const next = toggleSelection(
-                    props.runsStatuses,
-                    value as CronRunsStatusValue,
-                    checked,
-                  );
-                  void props.onRunsFiltersChange({ cronRunsStatuses: next });
-                },
-                onClear: () => {
-                  void props.onRunsFiltersChange({ cronRunsStatuses: [] });
-                },
-              })}
-              ${renderRunFilterDropdown({
-                id: "delivery",
-                title: "Delivery",
-                summary: deliverySummary,
-                options: RUN_DELIVERY_OPTIONS,
-                selected: props.runsDeliveryStatuses,
-                onToggle: (value, checked) => {
-                  const next = toggleSelection(
-                    props.runsDeliveryStatuses,
-                    value as CronDeliveryStatus,
-                    checked,
-                  );
-                  void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: next });
-                },
-                onClear: () => {
-                  void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: [] });
-                },
-              })}
-            </div>
-          </div>
-          ${
-            props.runsScope === "job" && props.runsJobId == null
-              ? html`
-                  <div class="muted" style="margin-top: 12px">Select a job to inspect run history.</div>
-                `
-              : runs.length === 0
-                ? html`
-                    <div class="muted" style="margin-top: 12px">No matching runs.</div>
-                  `
-                : html`
-                    <div class="list" style="margin-top: 12px;">
-                      ${runs.map((entry) => renderRun(entry, props.basePath))}
-                    </div>
-                  `
-          }
-          ${
-            (props.runsScope === "all" || props.runsJobId != null) && props.runsHasMore
-              ? html`
-                  <div class="row" style="margin-top: 12px">
-                    <button
-                      class="btn"
-                      ?disabled=${props.runsLoadingMore}
-                      @click=${props.onLoadMoreRuns}
-                    >
-                      ${props.runsLoadingMore ? "Loading..." : "Load more runs"}
-                    </button>
-                  </div>
-                `
-              : nothing
-          }
-        </section>
+          `
+        : nothing
+    }
+
+    <!-- Modal dialog for create/edit form -->
+    <dialog
+      id="schedule-form-modal"
+      class="schedule-modal"
+      @click=${(e: Event) => {
+        if ((e.target as HTMLElement).tagName === "DIALOG") {
+          closeScheduleModal();
+        }
+      }}
+    >
+      <div class="schedule-modal-header">
+        <div class="schedule-modal-title">${isEditing ? "Edit Task" : "New Task"}</div>
+        <button class="schedule-modal-close" @click=${() => {
+          props.onCancelEdit();
+          closeScheduleModal();
+        }}>&times;</button>
       </div>
-
-      <section class="card cron-workspace-form">
-        <div class="card-title">${isEditing ? "Edit Job" : "New Job"}</div>
-        <div class="card-sub">
-          ${isEditing ? "Update the selected scheduled job." : "Create a scheduled wakeup or agent run."}
+      <div class="schedule-modal-body">
+        <div class="cron-required-legend">
+          <span class="cron-required-marker" aria-hidden="true">*</span> Required
         </div>
-        <div class="cron-form">
-          <div class="cron-required-legend">
-            <span class="cron-required-marker" aria-hidden="true">*</span> Required
-          </div>
-          <section class="cron-form-section">
-            <div class="cron-form-section__title">Basics</div>
-            <div class="cron-form-section__sub">Name it, choose the assistant, and set enabled state.</div>
-            <div class="form-grid cron-form-grid">
-              <label class="field">
-                ${renderFieldLabel("Name", true)}
-                <input
-                  id="cron-name"
-                  .value=${props.form.name}
-                  placeholder="Morning brief"
-                  aria-invalid=${props.fieldErrors.name ? "true" : "false"}
-                  aria-describedby=${ifDefined(
-                    props.fieldErrors.name ? errorIdForField("name") : undefined,
-                  )}
-                  @input=${(e: Event) =>
-                    props.onFormChange({ name: (e.target as HTMLInputElement).value })}
-                />
-                ${renderFieldError(props.fieldErrors.name, errorIdForField("name"))}
-              </label>
-              <label class="field">
-                <span>Description</span>
-                <input
-                  .value=${props.form.description}
-                  placeholder="Optional context for this job"
-                  @input=${(e: Event) =>
-                    props.onFormChange({ description: (e.target as HTMLInputElement).value })}
-                />
-              </label>
-              <label class="field">
-                ${renderFieldLabel("Agent ID")}
-                <input
-                  id="cron-agent-id"
-                  .value=${props.form.agentId}
-                  list="cron-agent-suggestions"
-                  ?disabled=${props.form.clearAgent}
-                  @input=${(e: Event) =>
-                    props.onFormChange({ agentId: (e.target as HTMLInputElement).value })}
-                  placeholder="main or ops"
-                />
-                <div class="cron-help">
-                  Start typing to pick a known agent, or enter a custom one.
-                </div>
-              </label>
-              <label class="field checkbox cron-checkbox cron-checkbox-inline">
-                <input
-                  type="checkbox"
-                  .checked=${props.form.enabled}
-                  @change=${(e: Event) =>
-                    props.onFormChange({ enabled: (e.target as HTMLInputElement).checked })}
-                />
-                <span class="field-checkbox__label">Enabled</span>
-              </label>
-            </div>
-          </section>
 
-          <section class="cron-form-section">
-            <div class="cron-form-section__title">Schedule</div>
-            <div class="cron-form-section__sub">Control when this job runs.</div>
-            <div class="form-grid cron-form-grid">
-              <label class="field cron-span-2">
-                ${renderFieldLabel("Schedule")}
-                <select
-                  id="cron-schedule-kind"
-                  .value=${props.form.scheduleKind}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      scheduleKind: (e.target as HTMLSelectElement)
-                        .value as CronFormState["scheduleKind"],
-                    })}
-                >
-                  <option value="every">Every</option>
-                  <option value="at">At</option>
-                  <option value="cron">Cron</option>
-                </select>
-              </label>
-            </div>
-            ${renderScheduleFields(props)}
-          </section>
-
-          <section class="cron-form-section">
-            <div class="cron-form-section__title">Execution</div>
-            <div class="cron-form-section__sub">Choose when to wake, and what this job should do.</div>
-            <div class="form-grid cron-form-grid">
-              <label class="field">
-                ${renderFieldLabel("Session")}
-                <select
-                  id="cron-session-target"
-                  .value=${props.form.sessionTarget}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      sessionTarget: (e.target as HTMLSelectElement)
-                        .value as CronFormState["sessionTarget"],
-                    })}
-                >
-                  <option value="main">Main</option>
-                  <option value="isolated">Isolated</option>
-                </select>
-                <div class="cron-help">Main posts a system event. Isolated runs a dedicated agent turn.</div>
-              </label>
-              <label class="field">
-                ${renderFieldLabel("Wake mode")}
-                <select
-                  id="cron-wake-mode"
-                  .value=${props.form.wakeMode}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      wakeMode: (e.target as HTMLSelectElement).value as CronFormState["wakeMode"],
-                    })}
-                >
-                  <option value="now">Now</option>
-                  <option value="next-heartbeat">Next heartbeat</option>
-                </select>
-                <div class="cron-help">Now triggers immediately. Next heartbeat waits for the next cycle.</div>
-              </label>
-              <label class="field ${isAgentTurn ? "" : "cron-span-2"}">
-                ${renderFieldLabel("What should run?")}
-                <select
-                  id="cron-payload-kind"
-                  .value=${props.form.payloadKind}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      payloadKind: (e.target as HTMLSelectElement)
-                        .value as CronFormState["payloadKind"],
-                    })}
-                >
-                  <option value="systemEvent">Post message to main timeline</option>
-                  <option value="agentTurn">Run assistant task (isolated)</option>
-                </select>
-                <div class="cron-help">
-                  ${
-                    props.form.payloadKind === "systemEvent"
-                      ? "Sends your text to the gateway main timeline (good for reminders/triggers)."
-                      : "Starts an assistant run in its own session using your prompt."
-                  }
-                </div>
-              </label>
-              ${
-                isAgentTurn
-                  ? html`
-                      <label class="field">
-                        ${renderFieldLabel("Timeout (seconds)")}
-                        <input
-                          id="cron-timeout-seconds"
-                          .value=${props.form.timeoutSeconds}
-                          placeholder="Optional, e.g. 90"
-                          aria-invalid=${props.fieldErrors.timeoutSeconds ? "true" : "false"}
-                          aria-describedby=${ifDefined(
-                            props.fieldErrors.timeoutSeconds
-                              ? errorIdForField("timeoutSeconds")
-                              : undefined,
-                          )}
-                          @input=${(e: Event) =>
-                            props.onFormChange({
-                              timeoutSeconds: (e.target as HTMLInputElement).value,
-                            })}
-                        />
-                        <div class="cron-help">
-                          Optional. Leave blank to use the gateway default timeout behavior for this run.
-                        </div>
-                        ${renderFieldError(
-                          props.fieldErrors.timeoutSeconds,
-                          errorIdForField("timeoutSeconds"),
-                        )}
-                      </label>
-                    `
-                  : nothing
-              }
-            </div>
+        <!-- Section: Task -->
+        <section class="schedule-modal-section">
+          <div class="schedule-modal-section-title">Task</div>
+          <div class="form-grid cron-form-grid">
             <label class="field cron-span-2">
-              ${renderFieldLabel(
-                props.form.payloadKind === "systemEvent"
-                  ? "Main timeline message"
-                  : "Assistant task prompt",
-                true,
-              )}
+              ${renderFieldLabel("Task name", true)}
+              <input
+                id="cron-name"
+                .value=${props.form.name}
+                placeholder="Morning brief"
+                aria-invalid=${props.fieldErrors.name ? "true" : "false"}
+                aria-describedby=${ifDefined(
+                  props.fieldErrors.name ? errorIdForField("name") : undefined,
+                )}
+                @input=${(e: Event) =>
+                  props.onFormChange({ name: (e.target as HTMLInputElement).value })}
+              />
+              ${renderFieldError(props.fieldErrors.name, errorIdForField("name"))}
+            </label>
+            <label class="field cron-span-2">
+              ${renderFieldLabel("What should the agent do?", true)}
               <textarea
                 id="cron-payload-text"
                 .value=${props.form.payloadText}
@@ -797,273 +584,458 @@ export function renderCron(props: CronProps) {
               ></textarea>
               ${renderFieldError(props.fieldErrors.payloadText, errorIdForField("payloadText"))}
             </label>
-          </section>
+          </div>
 
-          <section class="cron-form-section">
-            <div class="cron-form-section__title">Delivery</div>
-            <div class="cron-form-section__sub">Choose where run summaries are sent.</div>
-            <div class="form-grid cron-form-grid">
-              <label class="field ${selectedDeliveryMode === "none" ? "cron-span-2" : ""}">
-                ${renderFieldLabel("Result delivery")}
-                <select
-                  id="cron-delivery-mode"
-                  .value=${selectedDeliveryMode}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      deliveryMode: (e.target as HTMLSelectElement)
-                        .value as CronFormState["deliveryMode"],
-                    })}
-                >
-                  ${
-                    supportsAnnounce
-                      ? html`
-                          <option value="announce">Announce summary (default)</option>
-                        `
-                      : nothing
-                  }
-                  <option value="webhook">Webhook POST</option>
-                  <option value="none">None (internal)</option>
-                </select>
-                <div class="cron-help">Announce posts a summary to chat. None keeps execution internal.</div>
+          <!-- Run style radio group -->
+          <div class="schedule-modal-section-title" style="margin-top: 8px;">Run style</div>
+          <div class="schedule-modal-radio-group">
+            <div
+              class="schedule-modal-radio ${props.form.sessionTarget === "main" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ sessionTarget: "main" })}
+            >
+              <label>
+                <input
+                  type="radio"
+                  name="session-target"
+                  value="main"
+                  .checked=${props.form.sessionTarget === "main"}
+                  @change=${() => props.onFormChange({ sessionTarget: "main" })}
+                  style="display: none;"
+                />
+                Quick check
               </label>
+              <span class="help">Posts to the main timeline</span>
+            </div>
+            <div
+              class="schedule-modal-radio ${props.form.sessionTarget === "isolated" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ sessionTarget: "isolated" })}
+            >
+              <label>
+                <input
+                  type="radio"
+                  name="session-target"
+                  value="isolated"
+                  .checked=${props.form.sessionTarget === "isolated"}
+                  @change=${() => props.onFormChange({ sessionTarget: "isolated" })}
+                  style="display: none;"
+                />
+                Deep work
+              </label>
+              <span class="help">Runs a dedicated agent session</span>
+            </div>
+          </div>
+
+          <!-- Task type toggle -->
+          <div style="margin-top: 8px;">
+            ${
+              props.form.payloadKind === "agentTurn"
+                ? html`<button type="button" class="btn" style="font-size: 12px; padding: 2px 8px;"
+                    @click=${() => props.onFormChange({ payloadKind: "systemEvent" })}
+                  >Switch to quick note</button>`
+                : html`<button type="button" class="btn" style="font-size: 12px; padding: 2px 8px;"
+                    @click=${() => props.onFormChange({ payloadKind: "agentTurn" })}
+                  >Switch to agent task</button>`
+            }
+            <div class="schedule-modal-help">
               ${
-                selectedDeliveryMode !== "none"
-                  ? html`
-                      <label class="field ${selectedDeliveryMode === "webhook" ? "cron-span-2" : ""}">
-                        ${renderFieldLabel(selectedDeliveryMode === "webhook" ? "Webhook URL" : "Channel", selectedDeliveryMode === "webhook")}
-                        ${
-                          selectedDeliveryMode === "webhook"
-                            ? html`
-                                <input
-                                  id="cron-delivery-to"
-                                  .value=${props.form.deliveryTo}
-                                  list="cron-delivery-to-suggestions"
-                                  aria-invalid=${props.fieldErrors.deliveryTo ? "true" : "false"}
-                                  aria-describedby=${ifDefined(
-                                    props.fieldErrors.deliveryTo
-                                      ? errorIdForField("deliveryTo")
-                                      : undefined,
-                                  )}
-                                  @input=${(e: Event) =>
-                                    props.onFormChange({
-                                      deliveryTo: (e.target as HTMLInputElement).value,
-                                    })}
-                                  placeholder="https://example.com/cron"
-                                />
-                              `
-                            : html`
-                                <select
-                                  id="cron-delivery-channel"
-                                  .value=${props.form.deliveryChannel || "last"}
-                                  @change=${(e: Event) =>
-                                    props.onFormChange({
-                                      deliveryChannel: (e.target as HTMLSelectElement).value,
-                                    })}
-                                >
-                                  ${channelOptions.map(
-                                    (channel) =>
-                                      html`<option value=${channel}>
-                                        ${resolveChannelLabel(props, channel)}
-                                      </option>`,
-                                  )}
-                                </select>
-                              `
-                        }
-                        ${
-                          selectedDeliveryMode === "announce"
-                            ? html`
-                                <div class="cron-help">Choose which connected channel receives the summary.</div>
-                              `
-                            : html`
-                                <div class="cron-help">Send run summaries to a webhook endpoint.</div>
-                              `
-                        }
-                      </label>
-                      ${
-                        selectedDeliveryMode === "announce"
-                          ? html`
-                              <label class="field cron-span-2">
-                                ${renderFieldLabel("To")}
-                                <input
-                                  id="cron-delivery-to"
-                                  .value=${props.form.deliveryTo}
-                                  list="cron-delivery-to-suggestions"
-                                  @input=${(e: Event) =>
-                                    props.onFormChange({
-                                      deliveryTo: (e.target as HTMLInputElement).value,
-                                    })}
-                                  placeholder="+1555... or chat id"
-                                />
-                                <div class="cron-help">Optional recipient override (chat id, phone, or user id).</div>
-                              </label>
-                            `
-                          : nothing
-                      }
-                      ${
-                        selectedDeliveryMode === "webhook"
-                          ? renderFieldError(
-                              props.fieldErrors.deliveryTo,
-                              errorIdForField("deliveryTo"),
-                            )
-                          : nothing
-                      }
-                    `
-                  : nothing
+                props.form.payloadKind === "systemEvent"
+                  ? "Sends your text to the gateway main timeline (good for reminders/triggers)."
+                  : "Starts an assistant run in its own session using your prompt."
               }
             </div>
-          </section>
+          </div>
+        </section>
 
-          <details class="cron-advanced">
-            <summary class="cron-advanced__summary">Advanced</summary>
-            <div class="cron-help">
-              Optional overrides for delivery guarantees, schedule jitter, and model controls.
+        <!-- Section: When -->
+        <section class="schedule-modal-section">
+          <div class="schedule-modal-section-title">When</div>
+          <div class="schedule-modal-radio-group">
+            <div
+              class="schedule-modal-radio ${props.form.scheduleKind === "every" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ scheduleKind: "every" })}
+            >
+              <label>
+                <input type="radio" name="schedule-kind" value="every"
+                  .checked=${props.form.scheduleKind === "every"}
+                  @change=${() => props.onFormChange({ scheduleKind: "every" })}
+                  style="display: none;" />
+                Repeating
+              </label>
             </div>
-            <div class="form-grid cron-form-grid">
-              <label class="field checkbox cron-checkbox">
-                <input
-                  type="checkbox"
-                  .checked=${props.form.deleteAfterRun}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      deleteAfterRun: (e.target as HTMLInputElement).checked,
-                    })}
-                />
-                <span class="field-checkbox__label">Delete after run</span>
-                <div class="cron-help">Best for one-shot reminders that should auto-clean up.</div>
+            <div
+              class="schedule-modal-radio ${props.form.scheduleKind === "at" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ scheduleKind: "at" })}
+            >
+              <label>
+                <input type="radio" name="schedule-kind" value="at"
+                  .checked=${props.form.scheduleKind === "at"}
+                  @change=${() => props.onFormChange({ scheduleKind: "at" })}
+                  style="display: none;" />
+                Once at
               </label>
-              <label class="field checkbox cron-checkbox">
-                <input
-                  type="checkbox"
-                  .checked=${props.form.clearAgent}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      clearAgent: (e.target as HTMLInputElement).checked,
-                    })}
-                />
-                <span class="field-checkbox__label">Clear agent override</span>
-                <div class="cron-help">Force this job to use the gateway default assistant.</div>
+            </div>
+            <div
+              class="schedule-modal-radio ${props.form.scheduleKind === "cron" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ scheduleKind: "cron" })}
+            >
+              <label>
+                <input type="radio" name="schedule-kind" value="cron"
+                  .checked=${props.form.scheduleKind === "cron"}
+                  @change=${() => props.onFormChange({ scheduleKind: "cron" })}
+                  style="display: none;" />
+                Custom
               </label>
-              ${
-                isCronSchedule
-                  ? html`
-                      <label class="field checkbox cron-checkbox cron-span-2">
-                        <input
-                          type="checkbox"
-                          .checked=${props.form.scheduleExact}
-                          @change=${(e: Event) =>
-                            props.onFormChange({
-                              scheduleExact: (e.target as HTMLInputElement).checked,
-                            })}
-                        />
-                        <span class="field-checkbox__label">Exact timing (no stagger)</span>
-                        <div class="cron-help">Run on exact cron boundaries with no spread.</div>
+            </div>
+          </div>
+          ${renderScheduleFields(props)}
+        </section>
+
+        <!-- Section: Notify me -->
+        <section class="schedule-modal-section">
+          <div class="schedule-modal-section-title">Notify me</div>
+          <div class="schedule-modal-radio-group">
+            ${
+              supportsAnnounce
+                ? html`
+                    <div
+                      class="schedule-modal-radio ${selectedDeliveryMode === "announce" ? "schedule-modal-radio--active" : ""}"
+                      @click=${() => props.onFormChange({ deliveryMode: "announce" })}
+                    >
+                      <label>
+                        <input type="radio" name="delivery-mode" value="announce"
+                          .checked=${selectedDeliveryMode === "announce"}
+                          @change=${() => props.onFormChange({ deliveryMode: "announce" })}
+                          style="display: none;" />
+                        Send summary
                       </label>
-                      <div class="cron-stagger-group cron-span-2">
-                        <label class="field">
-                          ${renderFieldLabel("Stagger window")}
-                          <input
-                            id="cron-stagger-amount"
-                            .value=${props.form.staggerAmount}
-                            ?disabled=${props.form.scheduleExact}
-                            aria-invalid=${props.fieldErrors.staggerAmount ? "true" : "false"}
-                            aria-describedby=${ifDefined(
-                              props.fieldErrors.staggerAmount
-                                ? errorIdForField("staggerAmount")
-                                : undefined,
-                            )}
-                            @input=${(e: Event) =>
-                              props.onFormChange({
-                                staggerAmount: (e.target as HTMLInputElement).value,
-                              })}
-                            placeholder="30"
-                          />
-                          ${renderFieldError(
-                            props.fieldErrors.staggerAmount,
-                            errorIdForField("staggerAmount"),
+                    </div>
+                  `
+                : nothing
+            }
+            <div
+              class="schedule-modal-radio ${selectedDeliveryMode === "webhook" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ deliveryMode: "webhook" })}
+            >
+              <label>
+                <input type="radio" name="delivery-mode" value="webhook"
+                  .checked=${selectedDeliveryMode === "webhook"}
+                  @change=${() => props.onFormChange({ deliveryMode: "webhook" })}
+                  style="display: none;" />
+                Webhook
+              </label>
+            </div>
+            <div
+              class="schedule-modal-radio ${selectedDeliveryMode === "none" ? "schedule-modal-radio--active" : ""}"
+              @click=${() => props.onFormChange({ deliveryMode: "none" })}
+            >
+              <label>
+                <input type="radio" name="delivery-mode" value="none"
+                  .checked=${selectedDeliveryMode === "none"}
+                  @change=${() => props.onFormChange({ deliveryMode: "none" })}
+                  style="display: none;" />
+                Don't notify
+              </label>
+            </div>
+          </div>
+          ${
+            selectedDeliveryMode === "announce"
+              ? html`
+                  <div class="form-grid cron-form-grid">
+                    <label class="field">
+                      ${renderFieldLabel("Channel")}
+                      <select
+                        id="cron-delivery-channel"
+                        .value=${props.form.deliveryChannel || "last"}
+                        @change=${(e: Event) =>
+                          props.onFormChange({
+                            deliveryChannel: (e.target as HTMLSelectElement).value,
+                          })}
+                      >
+                        ${channelOptions.map(
+                          (channel) =>
+                            html`<option value=${channel}>
+                              ${resolveChannelLabel(props, channel)}
+                            </option>`,
+                        )}
+                      </select>
+                      <div class="schedule-modal-help">Choose which connected channel receives the summary.</div>
+                    </label>
+                    <label class="field">
+                      ${renderFieldLabel("To")}
+                      <input
+                        id="cron-delivery-to"
+                        .value=${props.form.deliveryTo}
+                        list="cron-delivery-to-suggestions"
+                        @input=${(e: Event) =>
+                          props.onFormChange({
+                            deliveryTo: (e.target as HTMLInputElement).value,
+                          })}
+                        placeholder="+1555... or chat id"
+                      />
+                      <div class="schedule-modal-help">Optional recipient override (chat id, phone, or user id).</div>
+                    </label>
+                  </div>
+                `
+              : nothing
+          }
+          ${
+            selectedDeliveryMode === "webhook"
+              ? html`
+                  <div class="form-grid cron-form-grid">
+                    <label class="field cron-span-2">
+                      ${renderFieldLabel("Webhook URL", true)}
+                      <input
+                        id="cron-delivery-to"
+                        .value=${props.form.deliveryTo}
+                        list="cron-delivery-to-suggestions"
+                        aria-invalid=${props.fieldErrors.deliveryTo ? "true" : "false"}
+                        aria-describedby=${ifDefined(
+                          props.fieldErrors.deliveryTo ? errorIdForField("deliveryTo") : undefined,
+                        )}
+                        @input=${(e: Event) =>
+                          props.onFormChange({
+                            deliveryTo: (e.target as HTMLInputElement).value,
+                          })}
+                        placeholder="https://example.com/cron"
+                      />
+                      <div class="schedule-modal-help">Send run summaries to a webhook endpoint.</div>
+                      ${renderFieldError(
+                        props.fieldErrors.deliveryTo,
+                        errorIdForField("deliveryTo"),
+                      )}
+                    </label>
+                  </div>
+                `
+              : nothing
+          }
+        </section>
+
+        <!-- Section: Advanced (collapsible) -->
+        <details class="cron-advanced">
+          <summary class="cron-advanced__summary">Advanced</summary>
+          <div class="schedule-modal-help">
+            Optional overrides for delivery guarantees, schedule jitter, and model controls.
+          </div>
+          <div class="form-grid cron-form-grid">
+            <label class="field">
+              ${renderFieldLabel("Agent ID")}
+              <input
+                id="cron-agent-id"
+                .value=${props.form.agentId}
+                list="cron-agent-suggestions"
+                ?disabled=${props.form.clearAgent}
+                @input=${(e: Event) =>
+                  props.onFormChange({ agentId: (e.target as HTMLInputElement).value })}
+                placeholder="main or ops"
+              />
+              <div class="schedule-modal-help">
+                Start typing to pick a known agent, or enter a custom one.
+              </div>
+            </label>
+            <label class="field">
+              <span>Description</span>
+              <input
+                .value=${props.form.description}
+                placeholder="Optional context for this task"
+                @input=${(e: Event) =>
+                  props.onFormChange({ description: (e.target as HTMLInputElement).value })}
+              />
+            </label>
+            <label class="field">
+              ${renderFieldLabel("Wake mode")}
+              <select
+                id="cron-wake-mode"
+                .value=${props.form.wakeMode}
+                @change=${(e: Event) =>
+                  props.onFormChange({
+                    wakeMode: (e.target as HTMLSelectElement).value as CronFormState["wakeMode"],
+                  })}
+              >
+                <option value="now">Now</option>
+                <option value="next-heartbeat">Next heartbeat</option>
+              </select>
+              <div class="schedule-modal-help">Now triggers immediately. Next heartbeat waits for the next cycle.</div>
+            </label>
+            <label class="field checkbox cron-checkbox cron-checkbox-inline">
+              <input
+                type="checkbox"
+                .checked=${props.form.deleteAfterRun}
+                @change=${(e: Event) =>
+                  props.onFormChange({
+                    deleteAfterRun: (e.target as HTMLInputElement).checked,
+                  })}
+              />
+              <span class="field-checkbox__label">Delete after run</span>
+              <div class="schedule-modal-help">Best for one-shot reminders that should auto-clean up.</div>
+            </label>
+            ${
+              isCronSchedule
+                ? html`
+                    <label class="field checkbox cron-checkbox cron-span-2">
+                      <input
+                        type="checkbox"
+                        .checked=${props.form.scheduleExact}
+                        @change=${(e: Event) =>
+                          props.onFormChange({
+                            scheduleExact: (e.target as HTMLInputElement).checked,
+                          })}
+                      />
+                      <span class="field-checkbox__label">Exact timing (no stagger)</span>
+                      <div class="schedule-modal-help">Run on exact cron boundaries with no spread.</div>
+                    </label>
+                    <div class="cron-stagger-group cron-span-2">
+                      <label class="field">
+                        ${renderFieldLabel("Stagger window")}
+                        <input
+                          id="cron-stagger-amount"
+                          .value=${props.form.staggerAmount}
+                          ?disabled=${props.form.scheduleExact}
+                          aria-invalid=${props.fieldErrors.staggerAmount ? "true" : "false"}
+                          aria-describedby=${ifDefined(
+                            props.fieldErrors.staggerAmount
+                              ? errorIdForField("staggerAmount")
+                              : undefined,
                           )}
-                        </label>
-                        <label class="field">
-                          <span>Stagger unit</span>
-                          <select
-                            .value=${props.form.staggerUnit}
-                            ?disabled=${props.form.scheduleExact}
-                            @change=${(e: Event) =>
-                              props.onFormChange({
-                                staggerUnit: (e.target as HTMLSelectElement)
-                                  .value as CronFormState["staggerUnit"],
-                              })}
-                          >
-                            <option value="seconds">Seconds</option>
-                            <option value="minutes">Minutes</option>
-                          </select>
-                        </label>
-                      </div>
-                    `
-                  : nothing
-              }
-              ${
-                isAgentTurn
-                  ? html`
-                      <label class="field">
-                        ${renderFieldLabel("Model")}
-                        <input
-                          id="cron-payload-model"
-                          .value=${props.form.payloadModel}
-                          list="cron-model-suggestions"
                           @input=${(e: Event) =>
                             props.onFormChange({
-                              payloadModel: (e.target as HTMLInputElement).value,
+                              staggerAmount: (e.target as HTMLInputElement).value,
                             })}
-                          placeholder="openai/gpt-5.2"
+                          placeholder="30"
                         />
-                        <div class="cron-help">
-                          Start typing to pick a known model, or enter a custom one.
-                        </div>
+                        ${renderFieldError(
+                          props.fieldErrors.staggerAmount,
+                          errorIdForField("staggerAmount"),
+                        )}
                       </label>
                       <label class="field">
-                        ${renderFieldLabel("Thinking")}
-                        <input
-                          id="cron-payload-thinking"
-                          .value=${props.form.payloadThinking}
-                          list="cron-thinking-suggestions"
-                          @input=${(e: Event) =>
-                            props.onFormChange({
-                              payloadThinking: (e.target as HTMLInputElement).value,
-                            })}
-                          placeholder="low"
-                        />
-                        <div class="cron-help">Use a suggested level or enter a provider-specific value.</div>
-                      </label>
-                    `
-                  : nothing
-              }
-              ${
-                selectedDeliveryMode !== "none"
-                  ? html`
-                      <label class="field checkbox cron-checkbox cron-span-2">
-                        <input
-                          type="checkbox"
-                          .checked=${props.form.deliveryBestEffort}
+                        <span>Stagger unit</span>
+                        <select
+                          .value=${props.form.staggerUnit}
+                          ?disabled=${props.form.scheduleExact}
                           @change=${(e: Event) =>
                             props.onFormChange({
-                              deliveryBestEffort: (e.target as HTMLInputElement).checked,
+                              staggerUnit: (e.target as HTMLSelectElement)
+                                .value as CronFormState["staggerUnit"],
                             })}
-                        />
-                        <span class="field-checkbox__label">Best effort delivery</span>
-                        <div class="cron-help">Do not fail the job if delivery itself fails.</div>
+                        >
+                          <option value="seconds">Seconds</option>
+                          <option value="minutes">Minutes</option>
+                        </select>
                       </label>
-                    `
-                  : nothing
-              }
-            </div>
-          </details>
-        </div>
+                    </div>
+                  `
+                : nothing
+            }
+            ${
+              isAgentTurn
+                ? html`
+                    <label class="field">
+                      ${renderFieldLabel("Model")}
+                      <input
+                        id="cron-payload-model"
+                        .value=${props.form.payloadModel}
+                        list="cron-model-suggestions"
+                        @input=${(e: Event) =>
+                          props.onFormChange({
+                            payloadModel: (e.target as HTMLInputElement).value,
+                          })}
+                        placeholder="openai/gpt-5.2"
+                      />
+                      <div class="schedule-modal-help">
+                        Start typing to pick a known model, or enter a custom one.
+                      </div>
+                    </label>
+                    <label class="field">
+                      ${renderFieldLabel("Thinking")}
+                      <input
+                        id="cron-payload-thinking"
+                        .value=${props.form.payloadThinking}
+                        list="cron-thinking-suggestions"
+                        @input=${(e: Event) =>
+                          props.onFormChange({
+                            payloadThinking: (e.target as HTMLInputElement).value,
+                          })}
+                        placeholder="low"
+                      />
+                      <div class="schedule-modal-help">Use a suggested level or enter a provider-specific value.</div>
+                    </label>
+                    <label class="field">
+                      ${renderFieldLabel("Timeout (seconds)")}
+                      <input
+                        id="cron-timeout-seconds"
+                        .value=${props.form.timeoutSeconds}
+                        placeholder="Optional, e.g. 90"
+                        aria-invalid=${props.fieldErrors.timeoutSeconds ? "true" : "false"}
+                        aria-describedby=${ifDefined(
+                          props.fieldErrors.timeoutSeconds
+                            ? errorIdForField("timeoutSeconds")
+                            : undefined,
+                        )}
+                        @input=${(e: Event) =>
+                          props.onFormChange({
+                            timeoutSeconds: (e.target as HTMLInputElement).value,
+                          })}
+                      />
+                      <div class="schedule-modal-help">
+                        Optional. Leave blank to use the gateway default timeout behavior for this run.
+                      </div>
+                      ${renderFieldError(
+                        props.fieldErrors.timeoutSeconds,
+                        errorIdForField("timeoutSeconds"),
+                      )}
+                    </label>
+                  `
+                : nothing
+            }
+            <label class="field checkbox cron-checkbox cron-checkbox-inline">
+              <input
+                type="checkbox"
+                .checked=${props.form.enabled}
+                @change=${(e: Event) =>
+                  props.onFormChange({ enabled: (e.target as HTMLInputElement).checked })}
+              />
+              <span class="field-checkbox__label">Enabled</span>
+            </label>
+            <label class="field checkbox cron-checkbox cron-checkbox-inline">
+              <input
+                type="checkbox"
+                .checked=${props.form.clearAgent}
+                @change=${(e: Event) =>
+                  props.onFormChange({
+                    clearAgent: (e.target as HTMLInputElement).checked,
+                  })}
+              />
+              <span class="field-checkbox__label">Clear agent override</span>
+              <div class="schedule-modal-help">Force this task to use the gateway default assistant.</div>
+            </label>
+            ${
+              selectedDeliveryMode !== "none"
+                ? html`
+                    <label class="field checkbox cron-checkbox cron-span-2">
+                      <input
+                        type="checkbox"
+                        .checked=${props.form.deliveryBestEffort}
+                        @change=${(e: Event) =>
+                          props.onFormChange({
+                            deliveryBestEffort: (e.target as HTMLInputElement).checked,
+                          })}
+                      />
+                      <span class="field-checkbox__label">Best effort delivery</span>
+                      <div class="schedule-modal-help">Do not fail the task if delivery itself fails.</div>
+                    </label>
+                  `
+                : nothing
+            }
+          </div>
+        </details>
+
+        <!-- Validation errors -->
         ${
           blockedByValidation
             ? html`
                 <div class="cron-form-status" role="status" aria-live="polite">
-                  <div class="cron-form-status__title">Can't add job yet</div>
-                  <div class="cron-help">Fill the required fields below to enable submit.</div>
+                  <div class="cron-form-status__title">Can't save task yet</div>
+                  <div class="schedule-modal-help">Fill the required fields below to enable submit.</div>
                   <ul class="cron-form-status__list">
                     ${blockingFields.map(
                       (field) => html`
@@ -1083,27 +1055,161 @@ export function renderCron(props: CronProps) {
               `
             : nothing
         }
-        <div class="row cron-form-actions">
-          <button class="btn primary" ?disabled=${props.busy || !props.canSubmit} @click=${props.onAdd}>
-            ${props.busy ? "Saving..." : isEditing ? "Save changes" : "Add job"}
+
+        <!-- Modal actions -->
+        <div class="schedule-modal-actions">
+          <button class="btn" @click=${() => {
+            props.onCancelEdit();
+            closeScheduleModal();
+          }}>Cancel</button>
+          <button
+            class="btn primary"
+            ?disabled=${props.busy || !props.canSubmit}
+            @click=${() => {
+              props.onAdd();
+              if (props.canSubmit) {
+                closeScheduleModal();
+              }
+            }}
+          >
+            ${props.busy ? "Saving\u2026" : isEditing ? "Save Task" : "Create Task"}
           </button>
           ${
             submitDisabledReason
               ? html`<div class="cron-submit-reason" aria-live="polite">${submitDisabledReason}</div>`
               : nothing
           }
-          ${
-            isEditing
-              ? html`
-                  <button class="btn" ?disabled=${props.busy} @click=${props.onCancelEdit}>
-                    Cancel
-                  </button>
-                `
-              : nothing
-          }
         </div>
-      </section>
-    </section>
+      </div>
+    </dialog>
+
+    <!-- Run History (collapsible) -->
+    <details class="schedule-history">
+      <summary class="schedule-history-toggle">
+        Run History (${props.runsTotal} runs)
+      </summary>
+      <div class="schedule-history-content">
+        <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
+          <div class="card-sub">
+            ${
+              props.runsScope === "all"
+                ? "Latest runs across all tasks."
+                : `Latest runs for ${selectedRunTitle}.`
+            }
+          </div>
+          <div class="muted">${runs.length} shown of ${props.runsTotal}</div>
+        </div>
+        <div class="cron-run-filters">
+          <div class="cron-run-filters__row cron-run-filters__row--primary">
+            <label class="field">
+              <span>Scope</span>
+              <select
+                .value=${props.runsScope}
+                @change=${(e: Event) =>
+                  props.onRunsFiltersChange({
+                    cronRunsScope: (e.target as HTMLSelectElement).value as CronRunScope,
+                  })}
+              >
+                <option value="all">All tasks</option>
+                <option value="job" ?disabled=${props.runsJobId == null}>Selected task</option>
+              </select>
+            </label>
+            <label class="field cron-run-filter-search">
+              <span>Search runs</span>
+              <input
+                .value=${props.runsQuery}
+                placeholder="Summary, error, or task"
+                @input=${(e: Event) =>
+                  props.onRunsFiltersChange({
+                    cronRunsQuery: (e.target as HTMLInputElement).value,
+                  })}
+              />
+            </label>
+            <label class="field">
+              <span>Sort</span>
+              <select
+                .value=${props.runsSortDir}
+                @change=${(e: Event) =>
+                  props.onRunsFiltersChange({
+                    cronRunsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
+                  })}
+              >
+                <option value="desc">Newest first</option>
+                <option value="asc">Oldest first</option>
+              </select>
+            </label>
+          </div>
+          <div class="cron-run-filters__row cron-run-filters__row--secondary">
+            ${renderRunFilterDropdown({
+              id: "status",
+              title: "Status",
+              summary: statusSummary,
+              options: RUN_STATUS_OPTIONS,
+              selected: props.runsStatuses,
+              onToggle: (value, checked) => {
+                const next = toggleSelection(
+                  props.runsStatuses,
+                  value as CronRunsStatusValue,
+                  checked,
+                );
+                void props.onRunsFiltersChange({ cronRunsStatuses: next });
+              },
+              onClear: () => {
+                void props.onRunsFiltersChange({ cronRunsStatuses: [] });
+              },
+            })}
+            ${renderRunFilterDropdown({
+              id: "delivery",
+              title: "Delivery",
+              summary: deliverySummary,
+              options: RUN_DELIVERY_OPTIONS,
+              selected: props.runsDeliveryStatuses,
+              onToggle: (value, checked) => {
+                const next = toggleSelection(
+                  props.runsDeliveryStatuses,
+                  value as CronDeliveryStatus,
+                  checked,
+                );
+                void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: next });
+              },
+              onClear: () => {
+                void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: [] });
+              },
+            })}
+          </div>
+        </div>
+        ${
+          props.runsScope === "job" && props.runsJobId == null
+            ? html`
+                <div class="muted" style="margin-top: 12px">Select a task to inspect run history.</div>
+              `
+            : runs.length === 0
+              ? html`
+                  <div class="muted" style="margin-top: 12px">No matching runs.</div>
+                `
+              : html`
+                  <div class="list" style="margin-top: 12px;">
+                    ${runs.map((entry) => renderRun(entry, props.basePath))}
+                  </div>
+                `
+        }
+        ${
+          (props.runsScope === "all" || props.runsJobId != null) && props.runsHasMore
+            ? html`
+                <div class="row" style="margin-top: 12px">
+                  <button
+                    class="btn"
+                    ?disabled=${props.runsLoadingMore}
+                    @click=${props.onLoadMoreRuns}
+                  >
+                    ${props.runsLoadingMore ? "Loading\u2026" : "Load more runs"}
+                  </button>
+                </div>
+              `
+            : nothing
+        }
+      </div>
+    </details>
 
     ${renderSuggestionList("cron-agent-suggestions", props.agentSuggestions)}
     ${renderSuggestionList("cron-model-suggestions", props.modelSuggestions)}
@@ -1112,6 +1218,82 @@ export function renderCron(props: CronProps) {
     ${renderSuggestionList("cron-delivery-to-suggestions", props.deliveryToSuggestions)}
   `;
 }
+
+/* ===========================================================================
+   Schedule card (replaces renderJob)
+   =========================================================================== */
+
+function renderScheduleCard(job: CronJob, props: CronProps) {
+  const preview =
+    job.payload.kind === "systemEvent"
+      ? truncate(job.payload.text, 60)
+      : truncate(job.payload.message, 60);
+  const status = job.state?.lastStatus ?? null;
+  const statusLabel = status ?? "never run";
+  const statusClass =
+    status === "ok"
+      ? "schedule-card-status--ok"
+      : status === "error"
+        ? "schedule-card-status--error"
+        : "schedule-card-status--neutral";
+
+  return html`
+    <div
+      class="schedule-card ${job.enabled ? "" : "schedule-card--paused"}"
+      @click=${(e: Event) => {
+        // Don't open modal if clicking toggle or overflow menu
+        const target = e.target as HTMLElement;
+        if (target.closest(".schedule-card-toggle") || target.closest(".schedule-card-overflow")) {
+          return;
+        }
+        props.onEdit(job);
+        openScheduleModal();
+      }}
+    >
+      <div class="schedule-card-header">
+        <div class="schedule-card-name">${job.name}</div>
+        <label class="schedule-card-toggle" @click=${(e: Event) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            .checked=${job.enabled}
+            ?disabled=${props.busy}
+            @change=${() => props.onToggle(job, !job.enabled)}
+          />
+          <span class="toggle-switch-track"></span>
+        </label>
+      </div>
+      <div class="schedule-card-preview">${preview}</div>
+      <div class="schedule-card-schedule">${formatCronSchedule(job)}</div>
+      <div class="schedule-card-footer">
+        <span class="schedule-card-status ${statusClass}">${statusLabel}</span>
+        <div class="schedule-card-actions">
+          <details class="schedule-card-overflow" @click=${(e: Event) => e.stopPropagation()}>
+            <summary class="schedule-card-overflow-btn">&hellip;</summary>
+            <div class="schedule-card-overflow-menu">
+              <button @click=${() => {
+                props.onRun(job);
+              }}>Run now</button>
+              <button @click=${() => {
+                props.onClone(job);
+                openScheduleModal();
+              }}>Clone</button>
+              <button @click=${() => {
+                props.onLoadRuns(job.id);
+              }}>History</button>
+              <button class="danger" @click=${() => {
+                props.onRemove(job);
+              }}>Delete</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ===========================================================================
+   Schedule fields (kept from original)
+   =========================================================================== */
 
 function renderScheduleFields(props: CronProps) {
   const form = props.form;
@@ -1199,192 +1381,20 @@ function renderScheduleFields(props: CronProps) {
             props.onFormChange({ cronTz: (e.target as HTMLInputElement).value })}
           placeholder="America/Los_Angeles"
         />
-        <div class="cron-help">Pick a common timezone or enter any valid IANA timezone.</div>
+        <div class="schedule-modal-help">Pick a common timezone or enter any valid IANA timezone.</div>
       </label>
-      <div class="cron-help cron-span-2">Need jitter? Use Advanced → Stagger window / Stagger unit.</div>
+      <div class="schedule-modal-help cron-span-2">Need jitter? Use Advanced \u2192 Stagger window / Stagger unit.</div>
     </div>
   `;
 }
 
-function renderFieldError(message?: string, id?: string) {
-  if (!message) {
-    return nothing;
-  }
-  return html`<div id=${ifDefined(id)} class="cron-help cron-error">${message}</div>`;
-}
-
-function renderJob(job: CronJob, props: CronProps) {
-  const isSelected = props.runsJobId === job.id;
-  const itemClass = `list-item list-item-clickable cron-job${isSelected ? " list-item-selected" : ""}`;
-  const selectAnd = (action: () => void) => {
-    props.onLoadRuns(job.id);
-    action();
-  };
-  return html`
-    <div class=${itemClass} @click=${() => props.onLoadRuns(job.id)}>
-      <div class="list-main">
-        <div class="list-title">${job.name}</div>
-        <div class="list-sub">${formatCronSchedule(job)}</div>
-        ${renderJobPayload(job)}
-        ${job.agentId ? html`<div class="muted cron-job-agent">Agent: ${job.agentId}</div>` : nothing}
-      </div>
-      <div class="list-meta">
-        ${renderJobState(job)}
-      </div>
-      <div class="cron-job-footer">
-        <div class="chip-row cron-job-chips">
-          <span class=${`chip ${job.enabled ? "chip-ok" : "chip-danger"}`}>
-            ${job.enabled ? "enabled" : "disabled"}
-          </span>
-          <span class="chip">${job.sessionTarget}</span>
-          <span class="chip">${job.wakeMode}</span>
-        </div>
-        <div class="row cron-job-actions">
-          <button
-            class="btn"
-            ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              event.stopPropagation();
-              selectAnd(() => props.onEdit(job));
-            }}
-          >
-            Edit
-          </button>
-          <button
-            class="btn"
-            ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              event.stopPropagation();
-              selectAnd(() => props.onClone(job));
-            }}
-          >
-            Clone
-          </button>
-          <button
-            class="btn"
-            ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              event.stopPropagation();
-              selectAnd(() => props.onToggle(job, !job.enabled));
-            }}
-          >
-            ${job.enabled ? "Disable" : "Enable"}
-          </button>
-          <button
-            class="btn"
-            ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              event.stopPropagation();
-              selectAnd(() => props.onRun(job));
-            }}
-          >
-            Run
-          </button>
-          <button
-            class="btn"
-            ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              event.stopPropagation();
-              selectAnd(() => props.onLoadRuns(job.id));
-            }}
-          >
-            History
-          </button>
-          <button
-            class="btn danger"
-            ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              event.stopPropagation();
-              selectAnd(() => props.onRemove(job));
-            }}
-          >
-            Remove
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function renderJobPayload(job: CronJob) {
-  if (job.payload.kind === "systemEvent") {
-    return html`<div class="cron-job-detail">
-      <span class="cron-job-detail-label">System</span>
-      <span class="muted cron-job-detail-value">${job.payload.text}</span>
-    </div>`;
-  }
-
-  const delivery = job.delivery;
-  const deliveryTarget =
-    delivery?.mode === "webhook"
-      ? delivery.to
-        ? ` (${delivery.to})`
-        : ""
-      : delivery?.channel || delivery?.to
-        ? ` (${delivery.channel ?? "last"}${delivery.to ? ` -> ${delivery.to}` : ""})`
-        : "";
-
-  return html`
-    <div class="cron-job-detail">
-      <span class="cron-job-detail-label">Prompt</span>
-      <span class="muted cron-job-detail-value">${job.payload.message}</span>
-    </div>
-    ${
-      delivery
-        ? html`<div class="cron-job-detail">
-            <span class="cron-job-detail-label">Delivery</span>
-            <span class="muted cron-job-detail-value">${delivery.mode}${deliveryTarget}</span>
-          </div>`
-        : nothing
-    }
-  `;
-}
-
-function formatStateRelative(ms?: number) {
-  if (typeof ms !== "number" || !Number.isFinite(ms)) {
-    return "n/a";
-  }
-  return formatRelativeTimestamp(ms);
-}
+/* ===========================================================================
+   Run history entry (kept from original)
+   =========================================================================== */
 
 function formatRunNextLabel(nextRunAtMs: number, nowMs = Date.now()) {
   const rel = formatRelativeTimestamp(nextRunAtMs);
   return nextRunAtMs > nowMs ? `Next ${rel}` : `Due ${rel}`;
-}
-
-function renderJobState(job: CronJob) {
-  const status = job.state?.lastStatus ?? "n/a";
-  const statusClass =
-    status === "ok"
-      ? "cron-job-status-ok"
-      : status === "error"
-        ? "cron-job-status-error"
-        : status === "skipped"
-          ? "cron-job-status-skipped"
-          : "cron-job-status-na";
-  const nextRunAtMs = job.state?.nextRunAtMs;
-  const lastRunAtMs = job.state?.lastRunAtMs;
-
-  return html`
-    <div class="cron-job-state">
-      <div class="cron-job-state-row">
-        <span class="cron-job-state-key">Status</span>
-        <span class=${`cron-job-status-pill ${statusClass}`}>${status}</span>
-      </div>
-      <div class="cron-job-state-row">
-        <span class="cron-job-state-key">Next</span>
-        <span class="cron-job-state-value" title=${formatMs(nextRunAtMs)}>
-          ${formatStateRelative(nextRunAtMs)}
-        </span>
-      </div>
-      <div class="cron-job-state-row">
-        <span class="cron-job-state-key">Last</span>
-        <span class="cron-job-state-value" title=${formatMs(lastRunAtMs)}>
-          ${formatStateRelative(lastRunAtMs)}
-        </span>
-      </div>
-    </div>
-  `;
 }
 
 function renderRun(entry: CronRunLogEntry, basePath: string) {
@@ -1406,7 +1416,7 @@ function renderRun(entry: CronRunLogEntry, basePath: string) {
       <div class="list-main cron-run-entry__main">
         <div class="list-title cron-run-entry__title">
           ${entry.jobName ?? entry.jobId}
-          <span class="muted"> · ${status}</span>
+          <span class="muted"> \u00B7 ${status}</span>
         </div>
         <div class="list-sub cron-run-entry__summary">${entry.summary ?? entry.error ?? "No summary."}</div>
         <div class="chip-row" style="margin-top: 6px;">
