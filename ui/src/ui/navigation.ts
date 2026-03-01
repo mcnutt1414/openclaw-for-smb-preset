@@ -1,15 +1,22 @@
 import { t } from "../i18n/index.ts";
 import type { IconName } from "./icons.js";
 
-export const TAB_GROUPS = [
+export const USER_TAB_GROUPS = [
   { label: "chat", tabs: ["chat"] },
   {
     label: "control",
-    tabs: ["overview", "channels", "instances", "sessions", "usage", "cron"],
+    tabs: ["channels", "sessions", "usage", "skills", "cron"],
   },
-  { label: "agent", tabs: ["agents", "skills", "nodes"] },
-  { label: "settings", tabs: ["config", "debug", "logs"] },
 ] as const;
+
+export const DEV_TAB_GROUPS = [
+  {
+    label: "developer",
+    tabs: ["overview", "instances", "agents", "nodes", "config", "debug", "logs"],
+  },
+] as const;
+
+export const TAB_GROUPS = [...USER_TAB_GROUPS, ...DEV_TAB_GROUPS];
 
 export type Tab =
   | "agents"

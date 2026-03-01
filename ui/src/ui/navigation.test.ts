@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEV_TAB_GROUPS,
   TAB_GROUPS,
+  USER_TAB_GROUPS,
   iconForTab,
   inferBasePathFromPathname,
   normalizeBasePath,
@@ -175,15 +177,41 @@ describe("inferBasePathFromPathname", () => {
 describe("TAB_GROUPS", () => {
   it("contains all expected groups", () => {
     const labels = TAB_GROUPS.map((g) => g.label);
-    expect(labels).toContain("Chat");
-    expect(labels).toContain("Control");
-    expect(labels).toContain("Agent");
-    expect(labels).toContain("Settings");
+    expect(labels).toContain("chat");
+    expect(labels).toContain("control");
+    expect(labels).toContain("developer");
   });
 
   it("all tabs are unique", () => {
     const allTabs = TAB_GROUPS.flatMap((g) => g.tabs);
     const uniqueTabs = new Set(allTabs);
     expect(uniqueTabs.size).toBe(allTabs.length);
+  });
+});
+
+describe("USER_TAB_GROUPS and DEV_TAB_GROUPS", () => {
+  it("USER_TAB_GROUPS contains end-user tabs", () => {
+    const userTabs = USER_TAB_GROUPS.flatMap((g) => g.tabs);
+    expect(userTabs).toEqual(["chat", "channels", "sessions", "usage", "skills", "cron"]);
+  });
+
+  it("DEV_TAB_GROUPS contains developer tabs", () => {
+    const devTabs = DEV_TAB_GROUPS.flatMap((g) => g.tabs);
+    expect(devTabs).toEqual([
+      "overview",
+      "instances",
+      "agents",
+      "nodes",
+      "config",
+      "debug",
+      "logs",
+    ]);
+  });
+
+  it("TAB_GROUPS includes all tabs from both sets", () => {
+    const allTabs = TAB_GROUPS.flatMap((g) => g.tabs);
+    const userTabs = USER_TAB_GROUPS.flatMap((g) => g.tabs);
+    const devTabs = DEV_TAB_GROUPS.flatMap((g) => g.tabs);
+    expect(new Set(allTabs)).toEqual(new Set([...userTabs, ...devTabs]));
   });
 });
