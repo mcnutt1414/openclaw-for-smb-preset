@@ -5,7 +5,7 @@ export const USER_TAB_GROUPS = [
   { label: "chat", tabs: ["chat"] },
   {
     label: "control",
-    tabs: ["channels", "sessions", "usage", "skills", "cron"],
+    tabs: ["channels", "sessions", "usage", "skills", "tasks", "cron"],
   },
 ] as const;
 
@@ -26,6 +26,7 @@ export type Tab =
   | "sessions"
   | "usage"
   | "cron"
+  | "tasks"
   | "skills"
   | "nodes"
   | "chat"
@@ -41,6 +42,7 @@ const TAB_PATHS: Record<Tab, string> = {
   sessions: "/sessions",
   usage: "/usage",
   cron: "/cron",
+  tasks: "/tasks",
   skills: "/skills",
   nodes: "/nodes",
   chat: "/chat",
@@ -150,6 +152,8 @@ export function iconForTab(tab: Tab): IconName {
       return "loader";
     case "skills":
       return "zap";
+    case "tasks":
+      return "check";
     case "nodes":
       return "monitor";
     case "config":

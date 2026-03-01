@@ -38,6 +38,7 @@ describe("iconForTab", () => {
     expect(iconForTab("nodes")).toBe("monitor");
     expect(iconForTab("config")).toBe("settings");
     expect(iconForTab("debug")).toBe("bug");
+    expect(iconForTab("tasks")).toBe("check");
     expect(iconForTab("logs")).toBe("scrollText");
   });
 
@@ -192,7 +193,7 @@ describe("TAB_GROUPS", () => {
 describe("USER_TAB_GROUPS and DEV_TAB_GROUPS", () => {
   it("USER_TAB_GROUPS contains end-user tabs", () => {
     const userTabs = USER_TAB_GROUPS.flatMap((g) => g.tabs);
-    expect(userTabs).toEqual(["chat", "channels", "sessions", "usage", "skills", "cron"]);
+    expect(userTabs).toEqual(["chat", "channels", "sessions", "usage", "skills", "tasks", "cron"]);
   });
 
   it("DEV_TAB_GROUPS contains developer tabs", () => {
