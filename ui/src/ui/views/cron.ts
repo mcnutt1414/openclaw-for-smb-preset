@@ -395,6 +395,7 @@ export function renderCron(props: CronProps) {
     blockedByValidation && !props.canSubmit
       ? `Fix ${blockingFields.length} ${blockingFields.length === 1 ? "field" : "fields"} to continue.`
       : "";
+  const recurringJobs = props.jobs.filter((job) => job.schedule.kind !== "at");
 
   return html`
     <!-- Header -->
@@ -438,7 +439,7 @@ export function renderCron(props: CronProps) {
         </div>
       </div>
       <div class="cron-summary-strip__actions">
-        <div class="muted">${props.jobs.length} of ${props.jobsTotal} shown</div>
+        <div class="muted">${recurringJobs.length} recurring tasks shown</div>
       </div>
     </section>
 
@@ -500,13 +501,13 @@ export function renderCron(props: CronProps) {
 
     <!-- Card grid -->
     ${
-      props.jobs.length === 0
+      recurringJobs.length === 0
         ? html`
             <div class="muted" style="margin-top: 12px">No matching tasks.</div>
           `
         : html`
             <div class="schedule-grid">
-              ${props.jobs.map((job) => renderScheduleCard(job, props))}
+              ${recurringJobs.map((job) => renderScheduleCard(job, props))}
             </div>
           `
     }
