@@ -2933,6 +2933,363 @@
 }
 
 /* ===========================================
+   Schedule Cards - Task card grid
+   =========================================== */
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .schedule-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.schedule-card {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: rise 0.35s var(--ease-out) backwards;
+  transition:
+    border-color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
+    opacity var(--duration-normal) var(--ease-out);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 var(--card-highlight);
+}
+
+.schedule-card:hover {
+  border-color: var(--border-strong);
+  box-shadow:
+    var(--shadow-md),
+    inset 0 1px 0 var(--card-highlight);
+}
+
+.schedule-card--paused {
+  opacity: 0.55;
+}
+
+.schedule-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.schedule-card-toggle {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.schedule-card-toggle input {
+  display: none;
+}
+
+.schedule-card-preview {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-card-schedule {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.schedule-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  gap: 8px;
+}
+
+.schedule-card-status {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.schedule-card-status--ok {
+  color: var(--success);
+}
+
+.schedule-card-status--error {
+  color: var(--danger);
+}
+
+.schedule-card-status--neutral {
+  color: var(--muted);
+}
+
+.schedule-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.schedule-card-overflow {
+  position: relative;
+}
+
+.schedule-card-overflow-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+
+.schedule-card-overflow-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+}
+
+.schedule-card-overflow-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  min-width: 140px;
+  padding: 4px 0;
+}
+
+.schedule-card-overflow-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.schedule-card-overflow-menu button:hover {
+  background: var(--bg-hover);
+}
+
+.schedule-card-overflow-menu button.danger {
+  color: var(--danger);
+}
+
+/* ===========================================
+   Schedule Modal - Create/edit form dialog
+   =========================================== */
+
+.schedule-modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  width: 90%;
+  max-width: 640px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: scale-in 0.2s var(--ease-out);
+  padding: 0;
+  color: var(--text);
+}
+
+.schedule-modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade-in 0.15s var(--ease-out);
+}
+
+.schedule-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 0;
+}
+
+.schedule-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-strong);
+  letter-spacing: -0.02em;
+}
+
+.schedule-modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all var(--duration-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.schedule-modal-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+}
+
+.schedule-modal-body {
+  padding: 16px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.schedule-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedule-modal-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.schedule-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.schedule-modal-help {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.schedule-modal-radio-group {
+  display: flex;
+  gap: 12px;
+}
+
+.schedule-modal-radio {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.schedule-modal-radio:hover {
+  border-color: var(--border-strong);
+}
+
+.schedule-modal-radio--active {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.schedule-modal-radio label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.schedule-modal-radio .help {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ===========================================
+   Schedule History - Collapsible run log
+   =========================================== */
+
+.schedule-history {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.schedule-history-toggle {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+  padding: 12px 16px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-history-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.schedule-history-toggle::before {
+  content: "▸";
+  font-size: 12px;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.schedule-history[open] > .schedule-history-toggle::before {
+  transform: rotate(90deg);
+}
+
+.schedule-history-content {
+  padding: 0 16px 16px;
+}
+
+/* ===========================================
    Section Divider - Group headers
    =========================================== */
 
