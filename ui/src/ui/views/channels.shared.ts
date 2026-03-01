@@ -1,5 +1,4 @@
 import { html, nothing, type TemplateResult } from "lit";
-import { formatRelativeTimestamp } from "../format.ts";
 import type { ChannelAccountSnapshot, ChannelsStatusSnapshot } from "../types.ts";
 import type { ChannelKey, ChannelsProps } from "./channels.types.ts";
 
@@ -99,73 +98,6 @@ export function deriveChannelStatus(
   return "inactive";
 }
 
-/** Human-friendly status label. */
-export function statusLabel(status: ChannelCompositeStatus): string {
-  switch (status) {
-    case "connected":
-      return "Connected";
-    case "reconnecting":
-      return "Reconnecting";
-    case "error":
-      return "Error";
-    case "inactive":
-      return "Set up";
-  }
-}
-
-/** Render the status pill or setup button. */
-export function renderStatusPill(status: ChannelCompositeStatus) {
-  if (status === "inactive") {
-    return html`
-      <span class="btn-setup">Set up</span>
-    `;
-  }
-  return html`
-    <span class="status-pill status-pill-${status}">
-      <span class="status-pill-dot"></span>
-      ${statusLabel(status)}
-    </span>
-  `;
-}
-
-/** Pick the most recent activity timestamp from a channel status object. */
-export function channelLastActivity(
-  channelStatus: Record<string, unknown> | undefined,
-  channelAccounts: ChannelAccountSnapshot[] | undefined,
-): number | null {
-  const candidates: number[] = [];
-  if (channelStatus) {
-    for (const key of [
-      "lastMessageAt",
-      "lastConnectedAt",
-      "lastEventAt",
-      "lastStartAt",
-      "lastProbeAt",
-    ]) {
-      const val = channelStatus[key];
-      if (typeof val === "number" && val > 0) {
-        candidates.push(val);
-      }
-    }
-  }
-  if (channelAccounts) {
-    for (const account of channelAccounts) {
-      if (account.lastInboundAt) {
-        candidates.push(account.lastInboundAt);
-      }
-    }
-  }
-  return candidates.length > 0 ? Math.max(...candidates) : null;
-}
-
-/** Render the "Active 2m ago" activity line. */
-export function renderLastActivity(ts: number | null) {
-  if (!ts) {
-    return nothing;
-  }
-  return html`<span class="channel-card-activity">Active ${formatRelativeTimestamp(ts)}</span>`;
-}
-
 /** Inline SVG icons for each channel. Simple silhouettes. */
 export function renderChannelIcon(key: ChannelKey) {
   const color = channelBrandColor(key);
@@ -246,7 +178,7 @@ export function renderChannelIcon(key: ChannelKey) {
   `;
 }
 
-/** Wrap a channel's existing detail content in the new card shell. */
+/** Render a compact channel card tile. Clicking opens a dialog with details. */
 export function renderChannelCardShell(params: {
   key: ChannelKey;
   snapshot: ChannelsStatusSnapshot | null;
@@ -254,42 +186,51 @@ export function renderChannelCardShell(params: {
   detailContent: TemplateResult | typeof nothing;
   errorContent?: TemplateResult | typeof nothing;
 }) {
-  const { key, snapshot, channelAccounts, detailContent, errorContent } = params;
-  const color = channelBrandColor(key);
+  const { key, snapshot, detailContent, errorContent } = params;
   const label = resolveChannelLabelFromSnapshot(snapshot, key);
   const valueProp = channelValueProp(key);
   const channels = snapshot?.channels as Record<string, unknown> | null;
   const channelStatus = channels?.[key] as Record<string, unknown> | undefined;
   const status = deriveChannelStatus(channelStatus);
-  const lastActivity = channelLastActivity(channelStatus, channelAccounts);
+  const dialogId = `channel-modal-${key}`;
+
+  const openModal = () => {
+    const dialog = document.getElementById(dialogId) as HTMLDialogElement | null;
+    dialog?.showModal();
+  };
+
+  const closeModal = () => {
+    const dialog = document.getElementById(dialogId) as HTMLDialogElement | null;
+    dialog?.close();
+  };
 
   return html`
-    <div class="channel-card">
-      <div class="channel-card-stripe" style="background: ${color}"></div>
-      <div class="channel-card-body">
-        <div class="channel-card-header">
-          ${renderChannelIcon(key)}
-          <div class="channel-card-info">
-            <div class="channel-card-name">${label}</div>
-            <div class="channel-card-desc">${valueProp}</div>
-          </div>
+    <div class="channel-card" @click=${openModal}>
+      ${renderChannelIcon(key)}
+      <div class="channel-card-info">
+        <div class="channel-card-name">
+          ${label}
+          <span class="channel-status-dot channel-status-dot-${status}"></span>
         </div>
-
-        <div class="channel-card-status">
-          ${renderStatusPill(status)}
-          ${renderLastActivity(lastActivity)}
-        </div>
-
-        ${errorContent ?? nothing}
-
-        <details class="channel-card-details">
-          <summary>Details</summary>
-          <div class="channel-card-details-content">
-            ${detailContent}
-          </div>
-        </details>
+        <div class="channel-card-desc">${valueProp}</div>
       </div>
     </div>
+
+    <dialog id=${dialogId} class="channel-modal" @click=${(e: Event) => {
+      if ((e.target as HTMLElement).tagName === "DIALOG") {
+        closeModal();
+      }
+    }}>
+      <div class="channel-modal-header">
+        ${renderChannelIcon(key)}
+        <div class="channel-modal-title">${label}</div>
+        <button class="channel-modal-close" @click=${closeModal}>&times;</button>
+      </div>
+      <div class="channel-modal-body">
+        ${errorContent ?? nothing}
+        ${detailContent}
+      </div>
+    </dialog>
   `;
 }
 

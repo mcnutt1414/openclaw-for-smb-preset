@@ -54,7 +54,7 @@ export function renderChannels(props: ChannelsProps) {
     });
 
   return html`
-    <section class="grid grid-cols-2">
+    <section class="channel-grid">
       ${orderedChannels.map((channel) =>
         renderChannel(channel.key, props, {
           whatsapp,

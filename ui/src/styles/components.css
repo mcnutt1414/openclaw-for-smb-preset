@@ -2592,15 +2592,33 @@
 }
 
 /* ===========================================
-   Channel Cards - Brand-colored visual cards
+   Channel Cards - Compact tiles
    =========================================== */
+
+.channel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .channel-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .channel-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 .channel-card {
   border: 1px solid var(--border);
   background: var(--card);
   border-radius: var(--radius-lg);
-  padding: 0;
-  overflow: hidden;
+  padding: 16px;
+  cursor: pointer;
   animation: rise 0.35s var(--ease-out) backwards;
   transition:
     border-color var(--duration-normal) var(--ease-out),
@@ -2608,6 +2626,9 @@
   box-shadow:
     var(--shadow-sm),
     inset 0 1px 0 var(--card-highlight);
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .channel-card:hover {
@@ -2615,21 +2636,6 @@
   box-shadow:
     var(--shadow-md),
     inset 0 1px 0 var(--card-highlight);
-}
-
-.channel-card-stripe {
-  height: 4px;
-  width: 100%;
-}
-
-.channel-card-body {
-  padding: 20px;
-}
-
-.channel-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 
 .channel-card-icon {
@@ -2654,138 +2660,111 @@
 }
 
 .channel-card-name {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-strong);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .channel-card-desc {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   margin-top: 2px;
   line-height: 1.4;
 }
 
-.channel-card-status {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.channel-card-activity {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.channel-card-details {
-  margin-top: 16px;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-}
-
-.channel-card-details summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  user-select: none;
-  padding: 4px 0;
-  list-style: none;
-}
-
-.channel-card-details summary::before {
-  content: "▸ ";
-}
-
-.channel-card-details[open] summary::before {
-  content: "▾ ";
-}
-
-.channel-card-details-content {
-  margin-top: 12px;
-}
-
-/* ===========================================
-   Status Pills
-   =========================================== */
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
-
-.status-pill-dot {
-  width: 7px;
-  height: 7px;
+.channel-status-dot {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.status-pill-connected {
-  background: var(--ok-subtle);
-  color: var(--ok);
-}
-
-.status-pill-connected .status-pill-dot {
+.channel-status-dot-connected {
   background: var(--ok);
-  animation: pulse-subtle 2s ease-in-out infinite;
+  box-shadow: 0 0 6px var(--ok-muted);
 }
 
-.status-pill-reconnecting {
-  background: var(--warn-subtle);
-  color: var(--warn);
-}
-
-.status-pill-reconnecting .status-pill-dot {
+.channel-status-dot-reconnecting {
   background: var(--warn);
+  box-shadow: 0 0 6px var(--warn-muted);
   animation: pulse-subtle 1.5s ease-in-out infinite;
 }
 
-.status-pill-error {
-  background: var(--danger-subtle);
-  color: var(--danger);
-}
-
-.status-pill-error .status-pill-dot {
+.channel-status-dot-error {
   background: var(--danger);
+  box-shadow: 0 0 6px var(--danger-muted);
 }
 
-.status-pill-inactive {
-  background: var(--bg-muted);
-  color: var(--muted);
-}
-
-.status-pill-inactive .status-pill-dot {
+.channel-status-dot-inactive {
   background: var(--muted-strong);
 }
 
-.btn-setup {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 16px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--accent-subtle);
-  color: var(--accent);
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-out);
+/* ===========================================
+   Channel Detail Modal
+   =========================================== */
+
+.channel-modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  width: 90%;
+  max-width: 560px;
+  max-height: 80vh;
+  overflow-y: auto;
+  animation: scale-in 0.2s var(--ease-out);
+  padding: 0;
+  color: var(--text);
 }
 
-.btn-setup:hover {
-  background: var(--accent);
-  color: var(--accent-foreground);
+.channel-modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade-in 0.15s var(--ease-out);
+}
+
+.channel-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 0;
+}
+
+.channel-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+  flex: 1;
+}
+
+.channel-modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all var(--duration-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.channel-modal-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+}
+
+.channel-modal-body {
+  padding: 16px 20px 20px;
 }
 
 /* ===========================================
