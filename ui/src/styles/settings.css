@@ -1,0 +1,100 @@
+/* ===========================================
+   Settings page
+   =========================================== */
+
+.settings-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  max-width: 380px;
+}
+
+/* --------------- Profile row --------------- */
+
+.settings-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.settings-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent, #6366f1);
+  color: #fff;
+  font-weight: 600;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.settings-profile-info {
+  min-width: 0;
+}
+
+.settings-profile-email {
+  font-weight: 500;
+  font-size: 14px;
+  word-break: break-all;
+}
+
+/* --------------- Billing ------------------- */
+
+.settings-plan-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --------------- Theme selector ------------ */
+
+.settings-theme-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.settings-theme-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 13px;
+  transition:
+    border-color var(--duration-normal) var(--ease-out),
+    background var(--duration-normal) var(--ease-out);
+  user-select: none;
+}
+
+.settings-theme-option:hover {
+  border-color: var(--border-strong);
+}
+
+.settings-theme-option--active {
+  border-color: var(--accent, #6366f1);
+  background: var(--accent-subtle, rgba(99, 102, 241, 0.08));
+}
+
+.settings-theme-option input[type="radio"] {
+  accent-color: var(--accent, #6366f1);
+}
+
+/* --------------- Field label (standalone) --- */
+
+.field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

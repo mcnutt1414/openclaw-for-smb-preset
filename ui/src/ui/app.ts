@@ -53,6 +53,13 @@ import {
 import type { AppViewState } from "./app-view-state.ts";
 import { normalizeAssistantIdentity } from "./assistant-identity.ts";
 import { loadAssistantIdentity as loadAssistantIdentityInternal } from "./controllers/assistant-identity.ts";
+import {
+  initAuth as initAuthInternal,
+  signIn as signInInternal,
+  signUp as signUpInternal,
+  signOut as signOutInternal,
+  updateProfile as updateProfileInternal,
+} from "./controllers/auth.ts";
 import type { CronFieldErrors } from "./controllers/cron.ts";
 import type { DevicePairingList } from "./controllers/devices.ts";
 import type { ExecApprovalRequest } from "./controllers/exec-approval.ts";
@@ -68,6 +75,7 @@ import {
 import type { GatewayBrowserClient, GatewayHelloOk } from "./gateway.ts";
 import type { Tab } from "./navigation.ts";
 import { loadSettings, type UiSettings } from "./storage.ts";
+import type { SupabaseUser } from "./supabase.ts";
 import type { ResolvedTheme, ThemeMode } from "./theme.ts";
 import type {
   AgentsListResult,
@@ -357,6 +365,18 @@ export class OpenClawApp extends LitElement {
   @state() skillsBusyKey: string | null = null;
   @state() skillMessages: Record<string, SkillMessage> = {};
 
+  // Settings / auth state
+  @state() authUser: SupabaseUser | null = null;
+  @state() authLoading = false;
+  @state() authError: string | null = null;
+  @state() settingsEmail = "";
+  @state() settingsPassword = "";
+  @state() settingsAuthMode: "login" | "signup" = "login";
+  @state() settingsName = "";
+  @state() settingsNameDirty = false;
+  @state() settingsBillingStatus: string | null = null;
+  @state() settingsBillingLoading = false;
+
   @state() debugLoading = false;
   @state() debugStatus: StatusSummary | null = null;
   @state() debugHealth: HealthSnapshot | null = null;
@@ -410,6 +430,7 @@ export class OpenClawApp extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     handleConnected(this as unknown as Parameters<typeof handleConnected>[0]);
+    void initAuthInternal(this);
   }
 
   protected firstUpdated() {
@@ -643,6 +664,32 @@ export class OpenClawApp extends LitElement {
     const url = new URL(window.location.href);
     url.searchParams.delete("onboarding");
     window.history.replaceState({}, "", url.toString());
+  }
+
+  async handleSignIn() {
+    await signInInternal(this, this.settingsEmail, this.settingsPassword);
+  }
+
+  async handleSignUp() {
+    await signUpInternal(this, this.settingsEmail, this.settingsPassword);
+  }
+
+  async handleSignOut() {
+    await signOutInternal(this);
+    this.settingsEmail = "";
+    this.settingsPassword = "";
+    this.settingsName = "";
+    this.settingsNameDirty = false;
+  }
+
+  async handleUpdateProfile() {
+    await updateProfileInternal(this, { name: this.settingsName });
+    this.settingsNameDirty = false;
+  }
+
+  handleOpenBillingPortal() {
+    // Placeholder — will be replaced with Stripe portal redirect
+    window.open("https://billing.stripe.com", "_blank");
   }
 
   render() {

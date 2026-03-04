@@ -84,6 +84,7 @@ import { renderLogs } from "./views/logs.ts";
 import { renderNodes } from "./views/nodes.ts";
 import { renderOverview } from "./views/overview.ts";
 import { renderSessions } from "./views/sessions.ts";
+import { renderSettings } from "./views/settings.ts";
 import { renderSkills } from "./views/skills.ts";
 import { renderTasks } from "./views/tasks.ts";
 import { renderWizardComplete } from "./views/wizard-complete.ts";
@@ -1031,6 +1032,39 @@ export function renderApp(state: AppViewState) {
                 onSaveKey: (key) => saveSkillApiKey(state, key),
                 onInstall: (skillKey, name, installId) =>
                   installSkill(state, skillKey, name, installId),
+              })
+            : nothing
+        }
+
+        ${
+          state.tab === "settings"
+            ? renderSettings({
+                authUser: state.authUser,
+                authLoading: state.authLoading,
+                authError: state.authError,
+                settingsEmail: state.settingsEmail,
+                settingsPassword: state.settingsPassword,
+                settingsAuthMode: state.settingsAuthMode,
+                settingsName: state.settingsName,
+                settingsNameDirty: state.settingsNameDirty,
+                theme: state.theme,
+                settingsBillingStatus: state.settingsBillingStatus,
+                settingsBillingLoading: state.settingsBillingLoading,
+                onSignIn: () => state.handleSignIn(),
+                onSignUp: () => state.handleSignUp(),
+                onSignOut: () => state.handleSignOut(),
+                onUpdateProfile: () => state.handleUpdateProfile(),
+                onEmailChange: (v) => (state.settingsEmail = v),
+                onPasswordChange: (v) => (state.settingsPassword = v),
+                onAuthModeToggle: () => {
+                  state.settingsAuthMode = state.settingsAuthMode === "login" ? "signup" : "login";
+                },
+                onNameChange: (v) => {
+                  state.settingsName = v;
+                  state.settingsNameDirty = true;
+                },
+                setTheme: (theme, context) => state.setTheme(theme, context),
+                onOpenBillingPortal: () => state.handleOpenBillingPortal(),
               })
             : nothing
         }

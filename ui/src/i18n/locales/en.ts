@@ -38,6 +38,7 @@ export const en: TranslationMap = {
     debug: "Debug",
     logs: "Logs",
     tasks: "Tasks",
+    settings: "Settings",
   },
   subtitles: {
     agents: "Manage agent workspaces, tools, and identities.",
@@ -54,6 +55,7 @@ export const en: TranslationMap = {
     debug: "Gateway snapshots, events, and manual RPC calls.",
     logs: "Live tail of the gateway file logs.",
     tasks: "One-time tasks for your agent to complete.",
+    settings: "Account, billing, and preferences.",
   },
   overview: {
     access: {

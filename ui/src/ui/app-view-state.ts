@@ -9,6 +9,7 @@ import type { WizardStep } from "./controllers/wizard.ts";
 import type { GatewayBrowserClient, GatewayHelloOk } from "./gateway.ts";
 import type { Tab } from "./navigation.ts";
 import type { UiSettings } from "./storage.ts";
+import type { SupabaseUser } from "./supabase.ts";
 import type { ThemeTransitionContext } from "./theme-transition.ts";
 import type { ThemeMode } from "./theme.ts";
 import type {
@@ -244,6 +245,16 @@ export type AppViewState = {
   skillEdits: Record<string, string>;
   skillMessages: Record<string, SkillMessage>;
   skillsBusyKey: string | null;
+  authUser: SupabaseUser | null;
+  authLoading: boolean;
+  authError: string | null;
+  settingsEmail: string;
+  settingsPassword: string;
+  settingsAuthMode: "login" | "signup";
+  settingsName: string;
+  settingsNameDirty: boolean;
+  settingsBillingStatus: string | null;
+  settingsBillingLoading: boolean;
   debugLoading: boolean;
   debugStatus: StatusSummary | null;
   debugHealth: HealthSnapshot | null;
@@ -334,4 +345,9 @@ export type AppViewState = {
   submitWizardStep: (stepId: string, value: unknown) => Promise<void>;
   cancelWizard: () => Promise<void>;
   completeWizard: () => void;
+  handleSignIn: () => Promise<void>;
+  handleSignUp: () => Promise<void>;
+  handleSignOut: () => Promise<void>;
+  handleUpdateProfile: () => Promise<void>;
+  handleOpenBillingPortal: () => void;
 };
