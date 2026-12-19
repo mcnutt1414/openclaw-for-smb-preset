@@ -52,6 +52,8 @@ Before any sales call, research and prepare:
 
 ## Cold Outreach Templates
 
+For trigger-led outbound where the campaign starts from account movement, first-party intent, job changes, funding, or social signals, use `signal-first-outbound` before drafting templates. That skill ranks who is worth contacting and why now; this skill can still help with the final sales-call prep and general sequence polish after the signal pass.
+
 ### Cold Email Framework
 
 Structure every cold email:
